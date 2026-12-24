@@ -1,4 +1,4 @@
-# MaikaSword · Game design
+# MaikaSword · Master design
 
 A live browser RPG on a large pixel-art grid. Start fresh after death, find a weapon and combine five unpredictable accessories into a powerful build. No fixed classes or levels. PvE should be fun even when no other players are nearby.
 
@@ -20,9 +20,9 @@ The server resolves actions on ticks. Players sharing a PvP tile enter combat an
 
 At 20 Dexterity, a character gets four actions for every one at 5 Dexterity. Higher Dexterity also wins initiative. Keep the rate linear for intermediate values.
 
-**Open question** Does mana regenerate once per shared turn or once per individual action? At 20 Wisdom, four punches cost 8 mana. A shared turn restores 2, while four individual turns restore 8.
+Mana restores once per global turn, regardless of action count. At 20 Wisdom, four punches cost 8 mana and restore only 2 at turn end.
 
-Defer status effects such as stun and poison. Tie resolution, escape odds and minimum damage are also open.
+Defer status effects such as stun and poison. Tie resolution, escape odds and minimum damage are playtest decisions.
 
 ## Gear and storage
 
@@ -54,3 +54,9 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 - Test common through mythic rarities. Item destruction on death and durability remain undecided.
 - Prototype reusable 32×32 terrain and character sprites, 64×64 bosses and 24×24 icons. Generate art drafts during development, clean up the pixels and palette by hand, then assemble the world procedurally.
 - Try TypeScript, React, PixiJS, WebSockets and Cloudflare Durable Objects with SQLite. Measure busy-tile performance and free-tier usage before committing to hosting.
+
+## Prototype scope
+
+Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 test map compresses the journey to the center. Five-second turns, one-step movement, automatic repeat attacks within a turn, guaranteed escape if still alive, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
+
+The static preview runs locally in the browser. The Node server supports a shared world over HTTP polling for local tests. Neither mode is a production service. See README.md for setup and limitations.
