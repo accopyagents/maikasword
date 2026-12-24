@@ -1,0 +1,107 @@
+<!doctype html><meta charset=utf-8><title>MaikaSword • Ember Pass</title>
+<style>
+body{margin:4vh auto;width:min(95vw,1050px);background:#10101d;color:#fcdfbd;font:16px monospace}header,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}h1{letter-spacing:4px}canvas{width:100%;image-rendering:pixelated;border:1px solid #544461}button{background:#2e263f;color:#ffdaaa;border:1px solid #705269;font:inherit;padding:9px;cursor:pointer}p{line-height:1.7;color:#c6bcd7}b{color:#6ae7dd}summary{cursor:pointer}
+</style>
+<header><h1>MAIKA<span style="color:#ff845a">SWORD</span></h1>01 / EMBER PASS <button id=reset>Restart duel</button></header>
+<canvas id=c width=480 height=270></canvas>
+<footer><p id=help></p><details id=menu><summary>Rebind controls</summary><div id=keys></div></details></footer>
+<p>Double tap to dash · Jump twice · Drop through ledges · Face incoming strikes to guard<br>Land a side cut, launch with ↑, then jump and spike with ↓. First knockout wins.</p>
+<script>
+const g=c.getContext('2d'),rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)},label=(s,x,y,col='#fff0cc')=>{g.fillStyle=col;g.fillText(s,x,y)}
+let bind=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space']
+try{bind=JSON.parse(localStorage.maika||'null')||bind}catch{}
+let held=[],tap=[],edit=-1,P,B,t,end,run=false,flash=0
+function controls(){
+ keys.replaceChildren()
+ bind.forEach((k,i)=>{let a=document.createElement('button');a.textContent=['Left','Right','Jump','Drop','Cut left','Cut right','Launch','Spike','Guard'][i]+' '+(edit===i?'…':k.replace('Key',''));a.onclick=()=>{edit=i;controls()};keys.append(a)})
+ help.innerHTML='<b>Move</b> '+bind.slice(0,4).join(' ')+'<br><b>Strike</b> '+bind.slice(4,8).join(' ')+' · <b>Guard</b> '+bind[8]
+}
+controls()
+const ledges=[[52,166,123],[305,166,123],[185,113,110],[0,222,480]]
+function fighter(x,d,color){return {x,y:222,d,color,v:0,w:0,h:100,air:0,dash:0,cd:[0,0,0],lag:0,stun:0,guard:false}}
+function start(){P=fighter(130,1,'#44dfd9');B=fighter(350,-1,'#ff7059');t=0;end='';run=false;held=[];tap=[];flash=0}
+reset.onclick=start;start()
+function jump(p){if(p.air<2){p.air++;p.w=-7.6}}
+function hit(p,q,k){
+ if(p.cd[k]||p.lag||p.stun||p.guard)return
+ p.cd[k]=[23,50,44][k];p.lag=11;p.swing=k
+ let dx=q.x-p.x,dy=q.y-p.y
+ if(dx*p.d< -9||Math.abs(dx)>[56,36,39][k]||dy<[-27,-60,-15][k]||dy>[27,20,62][k])return
+ if(q.guard&&dx*q.d<=0){q.v=p.d*2;return}
+ q.h=Math.max(0,q.h-[9,13,16][k]);q.stun=15;q.v=p.d*[3,1,5][k];q.w=[-2,-8,8][k];flash=3
+ if(!q.h)end=(p===P?'YOU WIN':'CPU WINS')+'  /  ENTER TO RETRY'
+}
+onkeydown=e=>{
+ if(edit>=0){e.preventDefault();let j=bind.indexOf(e.code);if(j>=0)bind[j]=bind[edit];bind[edit]=e.code;edit=-1;held=[];try{localStorage.maika=JSON.stringify(bind)}catch{}controls();return}
+ if(end&&e.code==='Enter'){start();return}
+ let i=bind.indexOf(e.code);if(i<0)return;e.preventDefault()
+ if(e.repeat||end||menu.open)return
+ run=true;held[i]=true
+ if(P.stun)return
+ if(i===8)P.guard=true
+ if(P.guard)return
+ if(i===0||i===1||i===4||i===5)P.d=i%2?1:-1
+ if(i<4){
+ if(t-tap[i]<14&&!P.dash){P.dash=65;if(i<2)P.v=P.d*10;else P.w=i===2?-10:11}
+ else if(i===2)jump(P)
+ if(i===3&&P.y<222){P.y+=2;P.w=Math.max(3,P.w)}
+ tap[i]=t
+ }else if(i<8)hit(P,B,Math.max(0,i-5))
+}
+onkeyup=e=>held[bind.indexOf(e.code)]=false
+onblur=()=>{held=[];run=false}
+function step(){
+ if(!run||end||menu.open)return
+ t++
+ for(let p of [P,B]){
+ for(let k of ['lag','stun','dash'])if(p[k])p[k]--
+ p.cd=p.cd.map(n=>Math.max(0,n-1))
+ let dx=P.x-B.x,m=Number(!!held[1])-Number(!!held[0])
+ p.guard=p===P&&held[8]&&!p.stun
+ if(p===B){
+ m=Math.abs(dx)>35?Math.sign(dx):0
+ if(!p.stun&&!p.lag){
+ p.d=Math.sign(dx)||p.d
+ if(P.y<p.y-32&&t%42===0)jump(p)
+ if(P.y>p.y+32&&!p.air)p.y+=2
+ if(Math.abs(dx)<49&&t%46===0)hit(p,P,P.y<p.y-18?1:P.y>p.y+18?2:0)
+ }}
+ if(!p.stun){
+ if(m&&!p.lag)p.d=m
+ p.v=p.guard?p.v*.48:p.v*.84+m*(p===P?.42:.23)
+ }
+ p.x=Math.max(17,Math.min(463,p.x+p.v))
+ let old=p.y;p.w+=.32;p.y+=p.w
+ for(let [x,y,w] of ledges)if(p.x>=x&&p.x<=x+w&&old<=y&&p.y>=y){p.y=y;p.w=p.air=0}
+ p.y=Math.max(36,p.y)
+ }
+ if(Math.abs(P.y-B.y)<29&&Math.abs(P.x-B.x)<20){
+ let d=Math.sign(B.x-P.x)||1,mid=Math.max(27,Math.min(453,(P.x+B.x)/2));P.x=mid-d*10;B.x=mid+d*10}
+}
+function draw(){
+ let sky=g.createLinearGradient(0,0,0,225);['#231d48','#8c4775','#fa8560','#ffcf82'].forEach((s,i)=>sky.addColorStop(i/3,s));rect(0,0,480,270,sky)
+ for(let i=-34;i<=34;i++){let w=Math.floor(Math.sqrt(1156-i*i));rect(240-w,99+i,w*2,1,'#ffe49a')}
+ for(let n=0;n<3;n++)for(let x=0;x<480;x+=4){
+ let y=146+n*26+22*Math.sin(x*.031+n)+9*Math.cos(x*.095)+4*Math.sin(x*7)
+ rect(x,y,4,160,['#ab536b','#683e63','#372949'][n])}
+ for(let i=0;i<70;i++)rect(i*139%480,226-(i*61+t*.24)%190,1,2,'#ffbc75')
+ for(let [x,y,w] of ledges){
+ rect(x,y,w,y===222?50:11,'#211b36');rect(x,y,w,2,'#ffd18b')
+ for(let i=0;i<w-11;i+=12)rect(x+i,y+2,11,4,i%24?'#935267':'#693f5a')}
+ for(let x of [0,470])for(let y=40;y<222;y+=13)rect(x,y,10,12,'#302441')
+ for(let p of [P,B]){
+ g.save();g.translate(Math.round(p.x),Math.round(p.y));g.scale(p.d,1)
+ let a=p.stun?'white':p.color
+ rect(-10,-12,7,12,'#141325');rect(3,-12,7,12,'#141325');rect(-9,-26,18,19,'#26223d');rect(-8,-36,17,13,'#151329');rect(-5,-35,14,3,a);rect(2,-30,7,2,'#ffeebc');rect(-11,-24,21,5,a);rect(-23,-22,14,3,a);rect(-8,-14,16,2,'#e69953')
+ g.translate(6,-16);if(p.guard)rect(8,-22,3,40,'#b1ffff')
+ g.rotate(p.lag?[0,-1.28,1.2][p.swing]:-.65);rect(0,-3,5,8,'#ffb957');rect(5,-1,p.lag?46:21,p.lag?4:2,'#fff6cf');g.restore()
+ let x=p===P?17:303;label(p===P?'YOU':'CPU',x,15);rect(x,20,160,6,'#161327');rect(x,20,Math.ceil(p.h*1.6),6,p.color)
+ }
+ ;['CUT','LAUNCH','SPIKE','DASH'].forEach((s,i)=>{let x=30+i*110;label(s,x,245);rect(x,252,86,3,'#493454');rect(x,252,Math.round(86*(1-[...P.cd,P.dash][i]/[23,50,44,65][i])),3,P.color)})
+ if(flash>0){flash--;rect(0,0,480,270,'#ffffff33')}
+ if(end||!run||menu.open){rect(130,64,220,25,'#19162cec');g.textAlign='center';label(end||(menu.open?'PAUSED':'MOVE OR STRIKE TO BEGIN'),240,80);g.textAlign='left'}
+}
+let last=0,acc=0
+function loop(now){acc+=Math.min(80,now-last);last=now;while(acc>=1000/60){step();acc-=1000/60}draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop)
+</script>
