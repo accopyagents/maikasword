@@ -18,9 +18,9 @@ function paint(){
  const nearby=Object.values(world.players).filter(o=>o.h&&o.k===p.k&&!team.includes(o.id))
  const name=id=>id===p.id?'You':'Ranger '+Math.abs(id)
  $('count').textContent=team.length+' / 4'
- $('party').innerHTML=team.map((id,i)=>name(id)+(i?'':' · Leader')+' · '+world.players[id].h+' HP').join('<br>')+
+ $('party').innerHTML=team.map((id,i)=>'<div>'+name(id)+(i?'':' · Leader')+' · '+world.players[id].h+' HP</div>').join('')+
  (!f&&team.length>1?btn('leaveParty',0,'Leave party'):'')+
- (!f&&world.invite&&team.length===1?name(world.invite)+' invited you'+btn('accept',world.invite,'Accept')+btn('decline',0,'Decline'):'')+
+ (!f&&world.invite&&team.length===1?'<div>'+name(world.invite)+' invited you</div>'+btn('accept',world.invite,'Accept')+btn('decline',0,'Decline'):'')+
  (!f&&leader&&team.length<4?nearby.filter(o=>G.team(world,o.id).length===1).map(o=>btn('invite',o.id,'Invite '+name(o.id))).join(''):'')+
  (team.length===1&&!nearby.length?(cloud||online?'Meet a ranger here to invite them.':'Play online to form a party.'):'')
 
@@ -50,7 +50,7 @@ function paint(){
  }
  $('actions').innerHTML=actions
  if(p.h&&p.stun)$('actions').innerHTML=''
- $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a]):!p.h?'Your vault is safe.':choices.length?'Choose a move or wait for mana.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Select an adjacent tile or use the arrow keys.'
+ $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Your vault is safe.':choices.length?'Choose a move or wait for mana.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Select an adjacent tile or use the arrow keys.'
  $('tabs').innerHTML=['Bag','Gear','Vault'].map((n,i)=>btn('tab',i,n+' '+[p.bag.length+'/20',p.eq.filter(x=>x!==null).length+'/12',p.vault.length+'/100'][i],tab===n?'active':'')).join('')
  let item=n=>G.items[n][0]+' · '+G.items[n][2]
  $('panel').innerHTML=tab==='Gear'?p.eq.map((n,i)=>n===null?'<div>'+G.slots[i]+' —</div>':btn('off',i,'Remove '+item(n))).join(''):tab==='Bag'?p.bag.map((n,i)=>'<div>'+btn('equip',i,'Equip '+item(n))+(p.k===36?btn('store',i,'Store'):'')+'</div>').join('')||'Defeat a monster, then choose Loot.':p.k!==36?'Return to camp to access your vault.':p.vault.map((n,i)=>btn('take',i,'Take '+item(n))).join('')||'Extract at a gold gate to save your gear.'
@@ -69,7 +69,7 @@ async function sync(a,i){
 }
 function send(a,i){
  if(!p)return
- if(a==='invite')$('notice').textContent='Invitation sent to Ranger '+Math.abs(i)
+ if(a==='invite')$('notice').textContent='Inviting Ranger '+Math.abs(i)+'…'
  if(a==='watch'){watching=!watching;return paint()}
  if(a==='tab'){tab=['Bag','Gear','Vault'][i];return paint()}
  if(a==='target'){target=i;return paint()}
