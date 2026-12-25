@@ -1,4 +1,4 @@
-import {prepareWorld,trackGuests, transferGuest, expandRoom, createRoom, join, leave, act, tick, view} from './room.mjs'
+import {removeIdle,prepareWorld,trackGuests, transferGuest, expandRoom, createRoom, join, leave, submit, expireRounds, tick, view} from './room.mjs'
 
 const base='https://mihknimofaneigopbznv.supabase.co'
 const apikey='sb_publishable_BL-z5Fyq05AVd8v81G3y_w_XS6yevVx'
@@ -47,7 +47,7 @@ function end(ws:WebSocket,code:number,error:string) {
 export class Greenreach {
   private ctx:DurableObjectState
   private env:Env
-  private r!:ReturnType<typeof createRoom> & {guests:Record<string,{lease:string;until:number;claimed?:boolean;snapshot?:any}>}
+  private r!:ReturnType<typeof createRoom> & {expired?:Record<string,boolean>;guests:Record<string,{lease:string;until:number;claimed?:boolean;snapshot?:any}>}
   constructor(ctx:DurableObjectState,env:Env) {
     this.ctx=ctx
     this.env=env
@@ -91,7 +91,7 @@ export class Greenreach {
     const peer:Peer=ws.deserializeAttachment()
     if (!peer.uid || peer.expires<=Date.now()) return
     const snapshot=view(this.r,peer.uid,Math.max(0,this.r.deadline-Date.now()))
-    if (snapshot) try { ws.send(JSON.stringify({...snapshot,online:this.connected().size,guest:!!this.r.guests[peer.uid]})) } catch {}
+    if (snapshot) try { ws.send(JSON.stringify({...snapshot,serverNow:Date.now(),online:this.connected().size,guest:!!this.r.guests[peer.uid]})) } catch {}
   }
   private broadcast() {
     for (const ws of this.peers()) this.send(ws)
@@ -102,16 +102,19 @@ export class Greenreach {
     trackGuests(r,this.connected(),Date.now())
     let next=r.deadline || (this.peers().length ? Date.now()+12000 :
       Object.keys(r.pending).length ? Date.now()+30000 : 0)
+    for(const f of Object.values(r.world.fights||{}) as {ends?:number}[])if(f.ends)next=Math.min(next||Infinity,f.ends)
+    for(const until of Object.values(r.departing) as number[])if(typeof until==="number")next=Math.min(next||Infinity,until)
     for(const g of Object.values(r.guests))if(g.until)next=Math.min(next||Infinity,Math.max(Date.now()+1000,g.until))
     const storage=this.ctx.storage
     await Promise.all([storage.put('room',r),next ? storage.setAlarm(next) : storage.deleteAlarm()])
   }
   private advance() {
     const r=this.r, now=Date.now()
-    if (!r.deadline || now<r.deadline) return false
+    const removed=removeIdle(r,now)
+    if (!r.deadline || now<r.deadline) return expireRounds(r,now)||removed
     const online=new Set(this.peers().map(ws=>ws.deserializeAttachment() as Peer)
       .filter(p=>p.expires>now).map(p=>p.uid))
-    for (const uid of Object.keys(r.users)) if (!online.has(uid)) leave(r,uid)
+    for (const uid of Object.keys(r.users)) if (!online.has(uid)) leave(r,uid,now)
     tick(r,now)
     r.deadline=Object.keys(r.users).length ? now+5000 : 0
     return true
@@ -202,15 +205,22 @@ export class Greenreach {
     ws.serializeAttachment(peer)
     if (peer.count>20) return end(ws,4002,'Too many requests')
     const advanced=this.advance()
-    const accepted=act(r,peer.uid,msg)
+    const player=r.world.players[r.users[peer.uid]]
+    const battle=r.world.fights?.[player?.k]
+    const accepted=submit(r,peer.uid,msg)
     if (advanced || accepted) await this.commit()
-    if (advanced || (accepted && ['invite','accept','decline','leaveParty','equip','off','reset'].includes(msg.a))) this.broadcast()
+    if (advanced || (accepted && !!battle) || (accepted && ['invite','accept','decline','leaveParty','equip','off','reset'].includes(msg.a))) this.broadcast()
     else this.send(ws)
   }
-  // Keep the seat through the next resolution, even on disconnect.
-  // An immediate reconnect inherits the pending action and same ranger ID.
-  webSocketClose(ws:WebSocket,code:number) { try { ws.close(code) } catch {} }
-  webSocketError(ws:WebSocket) { try { ws.close(1011,'Socket error') } catch {} }
+  async webSocketClose(ws:WebSocket,code:number){
+    const uid=ws.deserializeAttachment()?.uid
+    try {ws.close(code)}catch{}
+    if(!uid||this.peers().some(other=>other!==ws&&other.deserializeAttachment()?.uid===uid))return
+    leave(this.r,uid)
+    await this.commit()
+    this.broadcast()
+  }
+  async webSocketError(ws:WebSocket){await this.webSocketClose(ws,1011)}
   async alarm() {
     for (const ws of this.peers()) if (ws.deserializeAttachment().expires<=Date.now())
       end(ws,4003,'Session expired')
@@ -221,11 +231,12 @@ export class Greenreach {
     // acknowledged, since another action can enter while fetch is in flight.
     const r=this.r
     for(const [uid,g] of Object.entries(r.guests)){
-      if(!g.until||g.until>Date.now()||r.users[uid])continue
+      if(!g.until||g.until>Date.now()||(r.users[uid]&&!r.departing[uid]))continue
       g.claimed=true
       try{
         await guestRpc('expire_guest',{lease:g.lease})
         await this.ctx.storage.delete('character:'+uid)
+        if(r.users[uid]){r.expired??={};r.expired[uid]=true}
         delete r.pending[uid]
         delete r.guests[uid]
       }catch{g.until=Date.now()+30000}

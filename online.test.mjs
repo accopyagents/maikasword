@@ -1,7 +1,7 @@
 import G from './dist/game.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { transferGuest,trackGuests,createRoom, join, act, tick, view, leave } from './room.mjs'
+import { removeIdle,submit,expireRounds,transferGuest,trackGuests,createRoom, join, act, tick, view, leave } from './room.mjs'
 
 const A = 'ce60d369-5283-43fe-b8a0-befc12a116ee'
 const B = '7d573196-2744-4bcb-92aa-171bf16499d1'
@@ -135,16 +135,16 @@ test('death drops carried items only, and a new run keeps the vault', () => {
   assert.deepEqual(player(r, B).vault, [10])
 })
 
-test('a disconnect resolves the final turn, then rejects further input until rejoin', () => {
+test('a disconnected fighter stays idle and vulnerable until reconnect', () => {
   const r = pair()
   const target = r.users[B]
   send(r, A, 'hit', target)
-  leave(r, B)
+  leave(r, B,now)
   assert.equal(send(r, B, 'parry', r.users[A]), false)
   tick(r, now)
   assert.equal(view(r, B), null)
   assert.equal(r.pending[B].h, 46)
-  assert.equal(r.world.players[target], undefined)
+  assert.equal(r.world.players[target].h,46)
   assert.equal(send(r, B, 'run'), false)
   join(r, B, fresh())
   assert.equal(player(r, B).h, 46)
@@ -166,7 +166,7 @@ test('extraction is durable across disconnect and stale database reads', () => {
   assert.equal(saved.k, 36)
   assert.deepEqual(saved.vault, [2, 0, 3])
   assert.equal(saved.extractions, 1)
-  leave(r, A)
+  leave(r, A,now)
   tick(r, now + 5000)
   assert.ok(r.pending[A].revision > 0)
   const cold = createRoom()
@@ -262,7 +262,7 @@ test('three minute grace is cancelled on reconnect and claim preserves the range
  assert(!transferGuest(r,A,B,{revision:0},now+120000))
 })
 
-test('random packs respect safe tiles, cooldowns, occupied tiles and diagonal spacing',()=>{
+test('random pack placements on a fixed map respect safe tiles, cooldowns, occupied tiles and diagonal spacing',()=>{
  for(let seed=1;seed<=60;seed++){
   let state=seed
   const roll=()=>((state=state*16807%2147483647)/2147483647)
@@ -327,4 +327,80 @@ test('idle packs expire after 25 minutes, active fights refresh the timer',()=>{
  G.expire(w,now+2000000);assert.equal(t.m.length,1)
  delete w.fights[37]
  G.expire(w,now+3500000);assert.equal(t.m.length,0)
+})
+
+test('both PvP choices resolve immediately without advancing movement or another fight',()=>{
+ const r=pair(),w=r.world,a=player(r,A),b=player(r,B)
+ const c=join(r,'c'),d=join(r,'d'),e=join(r,'e')
+ w.players[c].q={a:'move',i:45}
+ w.players[d].k=w.players[e].k=38
+ w.fights[38]={left:[d],right:[e],mob:false,due:2}
+ w.players[d].q={a:'hit',i:e}
+ const hit={a:'hit',i:b.id,turn:0,round:0}
+ assert(submit(r,A,hit,now))
+ assert.equal(b.h,50)
+ assert(submit(r,B,{...hit,i:a.id},now+30))
+ assert.deepEqual([a.h,b.h,w.turn,w.players[c].k,w.players[e].h],[46,46,0,36,50])
+ assert.equal(w.players[d].q.i,e)
+ assert.equal(w.players[c].q.i,45)
+ assert.equal(r.pending[A].h,46)
+ assert(!submit(r,A,hit,now+40))
+ assert.equal(w.fights[37].ends,now+10030)
+ assert(!expireRounds(r,now+10029))
+ assert(expireRounds(r,now+10030))
+ assert.equal(w.turn,0)
+})
+test('solo PvE resolves instantly, then respects a fresh timeout across world ticks',()=>{
+ const r=pair(),w=r.world,a=player(r,A),t=w.tiles[37]
+ t.m=[{id:1,h:9,d:3}];t.last=now
+ w.fights[37]={left:[a.id],right:[1],mob:true,due:2}
+ assert(submit(r,A,{a:'hit',i:1,turn:0},now+1200))
+ assert.deepEqual([a.h,t.m[0].h],[48,4])
+ tick(r,now+5000);tick(r,now+10000)
+ assert.equal(a.h,48)
+ assert(expireRounds(r,now+11200))
+ assert.equal(a.h,46)
+ assert(submit(r,A,{a:'hit',i:1,turn:2,round:2},now+11300))
+ assert(!w.fights[37])
+ assert.equal(t.loot.length,1)
+})
+test('party readiness requires teammates but excludes stunned actors and spectators',()=>{
+ const r=pair(),w=r.world,a=player(r,A),b=player(r,B)
+ const c=join(r,'c'),d=join(r,'d')
+ w.players[c].k=w.players[d].k=37
+ w.fights[37].left.push(c)
+ b.stun=1
+ assert(submit(r,A,{a:'hit',i:b.id,turn:0},now))
+ assert.equal(b.h,50)
+ assert(submit(r,'c',{a:'wait',turn:0},now+30))
+ assert.equal(b.h,46)
+ assert.equal(b.stun,0)
+})
+
+test('idle death drops equipment once, keeps vault and cannot be delayed by repeated leave',()=>{
+ const r=pair(36),a=player(r,A)
+ a.bag=[1];a.eq[0]=0;a.vault=[7]
+ send(r,A,'move',37)
+ leave(r,A,now)
+ leave(r,A,now+60000)
+ tick(r,now+5000)
+ assert.equal(a.k,36)
+ assert.equal(view(r,B).world.players[a.id].idle,true)
+ assert(!removeIdle(r,now+299999))
+ assert(removeIdle(r,now+300000))
+ assert(!removeIdle(r,now+300001))
+ assert.deepEqual(r.world.tiles[36].loot.map(l=>l.bag),[[1,0]])
+ assert.equal(r.pending[A].h,0)
+ assert.deepEqual(r.pending[A].vault,[7])
+ join(r,A,fresh());assert.equal(player(r,A).h,0)
+})
+test('idle players forfeit queued actions and do not block ready attackers',()=>{
+ const r=pair(),a=player(r,A),b=player(r,B)
+ send(r,B,'hit',a.id)
+ leave(r,B,now)
+ assert(submit(r,A,{a:'hit',i:b.id,turn:0},now+10))
+ assert.deepEqual([a.h,b.h],[50,46])
+ join(r,B,fresh())
+ assert(!removeIdle(r,now+300001))
+ assert.equal(player(r,B).h,46)
 })

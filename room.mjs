@@ -12,6 +12,7 @@ export function createRoom() {
 }
 
 export function join(r,uid,save={}) {
+  if(r.world.idle)delete r.world.idle[r.users[uid]]
   delete r.departing[uid]
   if (r.users[uid]) return r.users[uid]
   if (r.pending[uid] && r.pending[uid].revision >= (save?.revision ?? 0)) save=r.pending[uid]
@@ -26,15 +27,48 @@ export function join(r,uid,save={}) {
 // The world and pending saves share one durable commit. A retry can never
 // overwrite a newer PostgreSQL revision, even after Worker interruption.
 function checkpoint(r,uid) {
+  if(r.expired?.[uid])return
   const p=r.world.players[r.users[uid]]
   p.revision++
   r.pending[uid]=structuredClone({...p,q:null})
 }
 
-export function leave(r,uid) {
-  if (r.users[uid]) r.departing[uid]=true
+export const idleLimit=300000
+export function leave(r,uid,now=Date.now()){
+ const id=r.users[uid],w=r.world
+ if(!id||typeof r.departing[uid]==='number')return
+ r.departing[uid]=now+idleLimit
+ w.idle??={}
+ w.idle[id]=true
+ const p=w.players[id]
+ p.q=null
+ // Locked encounter membership is independent of the travel party.
+ w.teams=(w.teams||[]).map(t=>t.filter(i=>i!==id)).filter(t=>t.length>1)
+ for(const [to,from] of Object.entries(w.invites||{}))if(+to===id||from===id)delete w.invites[to]
+ const f=w.fights?.[p.k]
+ if(G.fighter(f,id)&&humans(f).some(i=>w.players[i].q)&&ready(w,f))resolve(r,p.k,now,Math.random)
 }
-
+export function removeIdle(r,now){
+ let changed=false
+ const w=r.world
+ for(const [uid,until] of Object.entries(r.departing)){
+  const id=r.users[uid],p=w.players[id]
+  if(!p||p.h&&until>now)continue
+  if(p.h){
+   p.h=0;p.q=null
+   w.tiles[p.k].loot.push({bag:p.bag.concat(p.eq.filter(i=>i!=null)),body:true,end:now+300000})
+   p.bag=[];p.eq.fill(null)
+   p.log=['You fell after five minutes offline.',...p.log].slice(0,5)
+  }
+  if(!r.expired?.[uid])checkpoint(r,uid)
+  else {delete r.expired[uid];delete r.pending[uid]}
+  delete r.users[uid];delete r.departing[uid];delete w.players[id]
+  if(w.idle)delete w.idle[id]
+  changed=true
+ }
+ if(changed)G.encounters(w)
+ return changed
+}
 export function act(r,uid,msg) {
   const w=r.world, id=r.users[uid], p=w.players[id]
   if (!p || r.departing[uid] || msg?.turn!==w.turn) return false
@@ -61,10 +95,40 @@ export function act(r,uid,msg) {
   return true
 }
 
+function humans(f){return f.mob?f.left:f.left.concat(f.right)}
+function ready(w,f){return humans(f).every(id=>w.idle?.[id]||w.players[id].stun||w.players[id].q)}
+function resolve(r,k,now,roll){
+ const w=r.world,ids=humans(w.fights[k])
+ G.resolveBattle(w,k,now,roll)
+ for(const [uid,id] of Object.entries(r.users))if(ids.includes(id))checkpoint(r,uid)
+}
+
+// Process only this fight. The world clock and other combat queues stay untouched.
+export function submit(r,uid,msg,now=Date.now(),roll=Math.random){
+ const w=r.world,p=w.players[r.users[uid]],k=p?.k,f=w.fights?.[k]
+ const fighting=G.fighter(f,p?.id)
+ if(fighting&&(msg?.round??0)!==(f.round??0))return false
+ if(!act(r,uid,msg))return false
+ if(fighting&&['hit','skill','parry','run','wait'].includes(msg.a)&&
+    ready(w,f)){
+  resolve(r,k,now,roll)
+ }
+ return true
+}
+export function expireRounds(r,now){
+ let changed=false
+ for(const [key,f] of Object.entries(r.world.fights||{})){
+  if(f.ends&&f.ends<=now){resolve(r,Number(key),now);changed=true}
+ }
+ return changed
+}
+
 export function tick(r,now=Date.now(),roll=Math.random) {
+  removeIdle(r,now)
   const w=r.world, prior={...w.players}
   const before=Object.fromEntries(Object.entries(prior).map(([id,p])=>[id,JSON.stringify({...p,q:null})]))
   G.pulse(w,now,roll)
+  for(const f of Object.values(w.fights))f.ends??=now+(f.due-w.turn)*5000
   for (const [uid,id] of Object.entries(r.users)) {
     const p=w.players[id]
     // Successful extraction replaces the old character in G.step.
@@ -74,21 +138,17 @@ export function tick(r,now=Date.now(),roll=Math.random) {
       p.revision=prior[id].revision
     }
     if (JSON.stringify({...p,q:null})!==before[id]) checkpoint(r,uid)
-    if (r.departing[uid] && !(G.fighter(w.fights[p.k],id) && w.fights[p.k].due===w.turn+1 && p.h)) {
-      delete r.users[uid]
-      delete r.departing[uid]
-      delete w.players[id]
-    }
   }
+  removeIdle(r,now)
   G.encounters(w)
 }
 
 export function view(r,uid,left=5000) {
   const id=r.users[uid], players={}
-  if (!id) return null
+  if (!id||r.departing[uid]) return null
   for (const p of Object.values(r.world.players)) {
     players[p.id]=p.id===id ? structuredClone(p) :
-      {id:p.id,username:p.username,k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
+      {id:p.id,idle:!!r.world.idle?.[p.id],username:p.username,k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
   }
   // The map shows monster and loot counts. Never reveal uncollected items.
   const tiles=r.world.tiles.map(t=>({
@@ -116,6 +176,7 @@ export function transferGuest(r,source,dest,save,now){
   r.users[dest]=seat
   delete r.users[source]
   delete r.departing[source]
+  if(r.world.idle)delete r.world.idle[seat]
  }
  r.pending[dest]=structuredClone({...p,q:null,revision:Math.max(1,p.revision+1)})
  if(seat)p.revision=r.pending[dest].revision

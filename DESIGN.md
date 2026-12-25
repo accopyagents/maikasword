@@ -26,9 +26,15 @@ Invite nearby players on the same tile. A party has up to four players and trave
 
 Only one fight can occupy a tile. Lock both sides when it starts, with up to four players per side or up to four mobs against a party. Later arrivals can watch or leave. They cannot attack, loot, join either side or change the roster during combat. The lock ends on defeat, successful escape or loss of an entire side.
 
-Travel resolves every five seconds. Combat replaces the map with a side-on battlefield and resolves every ten seconds. Independent fights and world movement continue concurrently. Exploration uses a centered 9×9 camera. Map or M shows all 25×25 tiles.
+Travel resolves every five seconds. Combat replaces the map with a side-on battlefield and has a ten-second maximum per round. Resolve immediately when every living player able to act on both sides has selected a move. Wait counts as a choice. Mobs automatically choose attacks, stunned actors skip their move and spectators never count. Each new round gets a fresh ten seconds. At timeout, resolve submitted actions with the usual Dexterity order. Early resolution never advances movement or another fight. Independent fights and world movement continue concurrently. Exploration uses a centered 9×9 camera. Map or M shows all 25×25 tiles.
 
 Each actor gets at most one move per applicable turn. Higher Dexterity resolves first for attacks, skills and movement. At 20 vs 5 Dexterity, the faster player can escape before a slower attack, but cannot act twice. No turn score or extra attacks. Monsters currently have 5 Dexterity. Players win ties against monsters. Player ties follow join order.
+
+### Logout and idle death
+
+When the last connection closes, clear the player’s queued action and leave their character on that tile for five minutes. Detach them from party travel. They remain targetable in combat and take no actions. They do not delay ready players. Reconnecting before death restores control and cancels the countdown. Repeated disconnect notifications do not extend the deadline.
+
+If still offline after five minutes, the character dies on that tile. Drop carried items and equipped gear exactly once. Preserve the vault for a registered account. A temporary guest account still expires after three minutes offline. Its remaining idle character cannot be reclaimed and follows the same death timer.
 
 ### Run
 
@@ -73,12 +79,14 @@ Move between adjacent tiles every five seconds. Danger increases toward the cent
 
 ### Monster generation and encounters
 
+Greenreach has a fixed 25 × 25 layout. The 9 × 9 camera moves with the player. Terrain, tier boundaries, rivers, bridges, camp and gates stay in place. Randomize monster placement and pack size only.
+
 The server places up to 12 packs when it first populates the world. Every 30 seconds of active play it rolls once for a 35% chance to place one more pack. Pick uniformly from eligible tiles. Skip the attempt if no tile qualifies. Never replay missed rolls in a burst after downtime.
 
 - Each pack occupies a single home tile. Keep at least four tiles between pack locations, counting diagonal steps. Exclude the entire 7 × 7 square centered on each existing pack.
 - Exclude safe zones, extraction gates, players, active encounters, loose loot and tiles still on the one-minute kill cooldown.
 - Tier I spawns one slime. Tiers II, III and IV spawn one to two wolves, one to three wraiths or one to four ogres respectively. Limit the world to 48 individual monsters. The map shows counts for groups.
-- Entering a tile with an existing pack starts a fight for the moving party if the tile is unlocked. Combat rounds last ten seconds. Waiting, joining, reconnecting, spectating and spawning monsters cannot start a fight. Another player must explicitly choose Fight for PvP.
+- Entering a tile with an existing pack starts a fight for the moving party if the tile is unlocked. Combat rounds last at most ten seconds. Waiting, joining, reconnecting, spectating and spawning monsters cannot start a fight. Another player must explicitly choose Fight for PvP.
 - Remove packs after 25 minutes without combat. Active battles refresh the timer. Standing nearby or watching does not. Check expiry before movement and on world wake-up.
 
 The engine settings live in `wildlife` in [dist/game.js](dist/game.js).

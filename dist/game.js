@@ -95,7 +95,7 @@ function party(w,p,a,i){
   p.q=null
   return true
  }
- if(!o?.h||p===o||p.k!==o.k)return false
+ if(w.idle?.[i]||!o?.h||p===o||p.k!==o.k)return false
  const other=team(w,i)
  if(a==='invite'&&t[0]===p.id&&t.length<4&&other.length===1){
   w.invites[i]=p.id
@@ -207,23 +207,33 @@ function pulse(w,now=Date.now(),roll=Math.random){
  }
  const waiting=new Set()
  for(const f of Object.values(w.fights)){
-  if(f.due>w.turn+1){
+  if(f.ends ? now<f.ends : f.due>w.turn+1){
    for(const id of f.left.concat(f.mob?[]:f.right))waiting.add(id)
-  }else f.due+=2
+  }else {f.due=w.turn+3;f.round=(f.round||0)+1;delete f.ends}
  }
  step(w,now,roll,waiting)
  encounters(w)
  populate(w,now,roll)
 }
-function step(w,now=Date.now(),roll=Math.random,waiting=new Set()){
- w.turn++
+function resolveBattle(w,k,now,roll=Math.random){
+ const f=w.fights[k]
+ const waiting=new Set(Object.values(w.players).filter(p=>!fighter(f,p.id)).map(p=>p.id))
+ step(w,now,roll,waiting,k)
+ if(f.mob)w.tiles[k].last=now
+ f.round=(f.round||0)+1
+ f.ends=now+10000
+ f.due=w.turn+2
+ encounters(w)
+}
+function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null){
+ if(onlyTile===null)w.turn++
  let ps=Object.values(w.players).filter(p=>p.h>0).sort((a,b)=>stats(b).dex-stats(a).dex)
  function drop(k,bag,body=false){w.tiles[k].loot.push({bag,body,end:now+300000})}
  function hit(t,d){
  t.h=Math.max(0,t.h-Math.max(1,d-stats(t).arm))
  if(!t.h){drop(t.k,t.bag.concat(t.eq.filter(i=>i!=null)),true);t.bag=[];t.eq.fill(null);log(t,'Fallen. Your body lasts five minutes.')}
  }
- for(const t of w.tiles)t.loot=t.loot.filter(l=>l.end>now)
+ if(onlyTile===null)for(const t of w.tiles)t.loot=t.loot.filter(l=>l.end>now)
  const guards=new Set(), events=[]
  function schedule(x,k,q){
   delete x.credit // Retire bonus actions from older saves.
@@ -254,6 +264,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set()){
  }
  w.tiles.forEach((t,k)=>{
   const f=w.fights?.[k]
+  if(onlyTile!==null&&k!==onlyTile)return
   if(!ps.some(p=>p.k===k))return
   for(const x of t.m)if(!w.fights||(f?.mob&&f.right.includes(x.id)&&!waiting.has(f.left[0])))schedule(x,k,null)
  })
@@ -329,6 +340,6 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set()){
  p.m=Math.min(s.wis,p.m+s.wis/10)
  }
 }
-return {wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
+return {resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
 })()
 if(typeof module!=='undefined')module.exports=Game

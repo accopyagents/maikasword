@@ -6,7 +6,7 @@
 
 [Play Greenreach](https://maisword.aaronchencopy2.workers.dev/) · [Sprite sheets and assets](assets/README.md) · [Project TODOs](todos/README.md)
 
-Continue with Google or generate a temporary guest. Choose an available username. Guests can claim their progress with Google before leaving. Guest accounts expire after three minutes offline.
+Continue with Google or generate a temporary guest. Choose an available username. Logging out leaves a vulnerable, inactive character on the tile for up to five minutes before death. Guests can claim their progress with Google before leaving. Guest accounts expire after three minutes offline.
 
 ## Deployment
 
@@ -18,6 +18,6 @@ Run `node test.js` and `node online.test.mjs` for engine and multiplayer checks.
 
 Look for a monster on the map. Step onto its tile to fight, then loot and equip. Larger packs display a count. Monsters never spawn under players. The world starts with up to 12 packs, then rolls a 35% chance every 30 seconds for one additional pack. Packs stay at least four tiles apart and expire after 25 minutes without combat. See [monster generation](DESIGN.md#monster-generation-and-encounters).
 
- Travel every five seconds using arrows, WASD or adjacent tiles. M toggles the 25×25 atlas. Invite up to three nearby rangers. The leader moves the party. Combat actions resolve every ten seconds, with one locked fight per tile and spectators free to watch or leave. Higher Dexterity acts first. Everyone gets one move. Parry blocks the first attack for free and stuns the attacker for one move. Miss and you lose your current mana and skip your next move. Run risks 10 mana and your move. The button shows your chance against the fastest enemy. Reach a gold gate and clear the tile to extract. Camp storage is also available at E13.
+ Travel every five seconds using arrows, WASD or adjacent tiles. M toggles the 25×25 atlas. Invite up to three nearby rangers. The leader moves the party. Combat rounds resolve as soon as all eligible players choose actions or after ten seconds, whichever comes first. Mobs are automatically ready. Greenreach has a fixed layout, with one locked fight per tile and spectators free to watch or leave. Higher Dexterity acts first. Everyone gets one move. Parry blocks the first attack for free and stuns the attacker for one move. Miss and you lose your current mana and skip your next move. Run risks 10 mana and your move. The button shows your chance against the fastest enemy. Reach a gold gate and clear the tile to extract. Camp storage is also available at E13.
 
 The legacy local polling server does not support the current online-only sign-in flow.

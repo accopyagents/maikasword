@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),G=Game
 let world,p,tab='Bag',target,deadline=Date.now()+5000,chosenName,claimSession,claimMessage
 const btn=(a,i,label,cls='')=>'<button class="'+cls+'" data-a="'+a+'" data-i="'+i+'">'+label+'</button>'
+let clockOffset=0
 let preparing=false,drawer='',lastCamp=false
 function openDrawer(next){
  drawer=drawer===next?'':next
@@ -44,15 +45,15 @@ function paint(){
  $('map').hidden=!!battle
  $('atlas').hidden=!!battle||preparing||!p.h
  $('atlas').textContent=wide?'Close map · M':'Map · M'
- $('phase').textContent=battle?playing?'Combat · 10s':'Spectating': 'Travel · 5s'
+ $('phase').textContent=battle?playing?'Combat · 10s max':'Spectating': 'Travel · 5s'
  $('legend').textContent=battle?(playing?'Your side on the left  ·  Choose a target':'Spectating · Parties locked'):wide?'Gold frame: You · ◆ Gate · ⌂ Camp · Press M to close':'WASD / arrows to move · ◆ Gate · ⌂ Camp'
  const nearby=Object.values(world.players).filter(o=>o.h&&o.k===p.k&&!team.includes(o.id))
- const name=id=>id===p.id?'You':world.players[id]?.username||'Ranger '+Math.abs(id)
+ const name=id=>id===p.id?'You':(world.players[id]?.username||'Ranger '+Math.abs(id))+(world.players[id]?.idle?' · Idle':'')
  $('count').textContent=team.length+' / 4'
  $('party').innerHTML=team.map((id,i)=>'<div>'+name(id)+(i?'':' · Leader')+' · '+world.players[id].h+' HP</div>').join('')+
  (!f&&team.length>1?btn('leaveParty',0,'Leave party'):'')+
  (!f&&world.invite&&team.length===1?'<div>'+name(world.invite)+' invited you</div>'+btn('accept',world.invite,'Accept')+btn('decline',0,'Decline'):'')+
- (!f&&leader&&team.length<4?nearby.filter(o=>G.team(world,o.id).length===1).map(o=>btn('invite',o.id,'Invite '+name(o.id))).join(''):'')+
+ (!f&&leader&&team.length<4?nearby.filter(o=>!o.idle&&G.team(world,o.id).length===1).map(o=>btn('invite',o.id,'Invite '+name(o.id))).join(''):'')+
  (team.length===1&&!nearby.length?'Meet a ranger here to invite them.':'')
 
  let s=G.stats(p),t=world.tiles[p.k],d=G.depth(p.k)
@@ -84,7 +85,7 @@ function paint(){
  }
  $('actions').innerHTML=actions
  if(p.h&&p.stun)$('actions').innerHTML=''
- $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Your vault is safe.':choices.length?'Choose a move or wait for mana.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Select an adjacent tile or use the arrow keys.'
+ $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Your vault is safe.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Select an adjacent tile or use the arrow keys.'
  $('tabs').innerHTML=['Bag','Gear','Vault'].map((n,i)=>btn('tab',i,n+' '+[p.bag.length+'/20',p.eq.filter(x=>x!==null).length+'/12',p.vault.length+'/100'][i],tab===n?'active':'')).join('')
  const item=(n,i,action)=>'<div class=item><span class=emblem>'+['⚔','◈','♜','▣','Π','✦','➤','●','◆','✹','☾','◉'][n]+'</span><div><b>'+G.items[n][0]+'</b><br><small>'+G.items[n][2]+'</small></div>'+btn(action,i,{off:'Remove',take:'Take',equip:'Equip'}[action])+(action==='equip'&&atCamp?btn('store',i,'Store'):'')+'</div>'
  const empty=(title,help)=>'<div class=empty><strong>'+title+'</strong><p>'+help+'</p></div>'
@@ -100,7 +101,7 @@ function send(a,i){
  if(a==='target'){target=i;return paint()}
  if(p.h&&p.stun&&!['equip','off','take','store'].includes(a))return
  if(['fight','move','hit','skill','parry','run','loot','bank'].includes(a)&&!G.allowed(world,p,a,i))return
- if(ready&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({a,i,turn:world.turn}))
+ if(ready&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({a,i,turn:world.turn,round:battle?.round??0}))
 }
 document.onclick=e=>{let {a,i}=e.target.dataset;if(a)send(a,Number(i))}
 $('atlas').onclick=()=>{if(p?.h&&!battle&&!preparing){drawer='';wide=!wide;paint()}}
@@ -241,6 +242,7 @@ async function connectWorld(){
   presence(data.online)
   sessionStorage.setItem(playingKey,'1')
   world=data.world;p=world.players[data.id]
+  clockOffset=(data.serverNow??Date.now())-Date.now()
   deadline=Date.now()+data.left
   board.hidden=false;$('connect').hidden=true
   $('notice').textContent=claimMessage||(data.saving&&!data.guest?'World active · Cloud save pending.':'')
@@ -334,7 +336,7 @@ else{
 }
 setInterval(()=>{
  if(!world)return
- const ms=deadline-Date.now()+(battle?(battle.due-world.turn-1)*5000:0)
+ const ms=battle?.ends?battle.ends-clockOffset-Date.now():deadline-Date.now()+(battle?(battle.due-world.turn-1)*5000:0)
  $('clock').textContent=preparing?'Base camp':(battle?'Combat':'World')+' · '+Math.max(0,ms/1000).toFixed(1)+'s'
 },100)
 
