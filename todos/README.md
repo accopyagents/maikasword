@@ -4,7 +4,7 @@
 
 ## Open tasks
 
-No open tasks.
+- [ ] **Top priority — Polish the tilesets.** Add terrain variants, blend path edges and refine shorelines. Check readability in the 9 × 9 view. See [tileset art direction](../STYLEGUIDE.md#tileset-polish).
 
 ## Implemented · 26 milestones
 
