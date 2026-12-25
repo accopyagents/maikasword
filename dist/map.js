@@ -42,7 +42,7 @@ function tree(x,y){
    if(mob)monster(x,y+11,o);else hero(x,y,o,!!j)
    box(x-5,y+39,38,5,'#281e26');box(x-4,y+40,36*o.h/(o.max||(o.eq?Game.stats(o).hp:50)),3,'#ff4357')
    c.fillStyle='#fff0cd';c.font='bold 9px monospace';c.textAlign='center'
-   c.fillText(!mob&&id===p.id?'YOU':mob?o.name+' '+(i+1):'R'+Math.abs(id),x+14,y-12)
+   c.fillText(!mob&&id===p.id?'YOU':mob?o.name+' '+(i+1):(o.username||'R'+Math.abs(id)).slice(0,10),x+14,y-12,56)
    if(j&&id===target&&Game.fighter(battle,p.id)){box(x+10,y-24,8,2,'#ffda80');box(x+12,y-22,4,2,'#ffda80')}
   }))
   return

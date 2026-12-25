@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createRoom, join, act, tick, view, leave } from './room.mjs'
+import { transferGuest,trackGuests,createRoom, join, act, tick, view, leave } from './room.mjs'
 
 const A = 'ce60d369-5283-43fe-b8a0-befc12a116ee'
 const B = '7d573196-2744-4bcb-92aa-171bf16499d1'
@@ -242,4 +242,21 @@ test('two parties fight four on four while a ninth player watches',()=>{
  assert.equal(player(r,'u1').h,50)
  tick(r,now+10000)
  assert.equal(player(r,'u1').h,46)
+})
+
+test('three minute grace is cancelled on reconnect and claim preserves the ranger',()=>{
+ const r=createRoom()
+ const seat=join(r,A)
+ r.guests={[A]:{until:0}}
+ player(r,A).bag=[2,3]
+ trackGuests(r,new Set(),now)
+ assert.equal(r.guests[A].until,now+180000)
+ assert(!transferGuest(r,A,B,{revision:0},now+180000))
+ trackGuests(r,new Set([A]),now+120000)
+ assert.equal(r.guests[A].until,0)
+ assert(!transferGuest(r,A,B,{revision:3},now+120000))
+ assert(transferGuest(r,A,B,{revision:0},now+120000))
+ assert.equal(r.users[B],seat)
+ assert.deepEqual(r.pending[B].bag,[2,3])
+ assert(!transferGuest(r,A,B,{revision:0},now+120000))
 })

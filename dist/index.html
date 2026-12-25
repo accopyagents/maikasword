@@ -2,30 +2,26 @@
 <link rel=stylesheet href=style.css><canvas id=sky width=384 height=224 aria-hidden=true></canvas>
 <header><img src=logo.png alt=maisword class=brand><span id=mode></span><span id=clock></span>
 <div id=account><button id=atlas hidden>Map · M</button><button id=full title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶</button>
-<button id=join class=gold hidden>Play online</button>
-<button id=leave hidden>Play solo</button><button id=logout hidden>Sign out</button></div></header>
+<div id=presence role=status><i></i><span id=population>— online</span></div><button id=logout hidden>Sign out</button></div></header>
 <div id=notice role=status></div>
-<section id=connect hidden aria-labelledby=welcome>
-<img class=crest src=logo.png alt=maisword><small>Greenreach · Multiplayer</small>
-<h2 id=welcome>Join the shared world</h2>
-<p>Form a party of up to four, brave the wilds and extract your loot. Online and solo saves are separate.</p>
-<form id=credentials>
-<button id=google type=button style="background:#fff;color:#20282a">Continue with Google</button>
-<button id=guest class=gold type=button>Create guest account</button>
-<p>No email needed. Save your generated username and password to return.</p>
-<details id=returning><summary style="cursor:pointer;color:#ffda85">Sign in with username or email</summary>
-<label for=email>Guest username or email</label>
+<section id=connect hidden aria-label="Sign in">
+<img class=crest src=logo.png alt=maisword>
+<div id=credentials>
+<div id=primary>
+<button id=google type=button><svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ea4335" d="M1 6V4h2V2h2V1h6v1h2v1h1v1h-1v1h-2V4H6v1H5v1H4v1H1z"/><path fill="#fbbc05" d="M1 6h3v4H1z"/><path fill="#34a853" d="M1 10h3v1h1v1h1v1h5v-1h2v2h-2v1H5v-1H3v-2H1z"/><path fill="#4285f4" d="M8 7h7v5h-1v1h-2v-1h-1v-1h1v-1H8z"/></svg>Continue with Google</button>
+<button id=guest class=gold type=button>Generate guest account</button>
+</div>
+<form id=returning hidden>
+<label for=email>Username or email</label>
 <input id=email name=email type=text autocomplete=username autocapitalize=none spellcheck=false required maxlength=254>
 <label for=password>Password</label>
 <input id=password name=password type=password autocomplete=current-password required maxlength=256>
 <button type=submit id=submitAuth class=gold>Sign in &amp; play</button>
 <button type=button id=toggleAuth class=quiet>Create an account</button>
-</details></form>
-<div id=ticket hidden><p>Save these details now. Guest passwords cannot be recovered.</p>
-<label for=handle>Username</label><input id=handle readonly>
-<label for=secret>Password</label><input id=secret readonly>
-<button id=copy>Copy both</button><button class=gold id=enter>I've saved them · Play</button></div>
-<button id=solo>Play solo</button><p id=feedback role=status></p>
+</form><button id=switchLogin aria-controls=returning>Sign in with username or email</button></div>
+<form id=picker hidden><label for=handle>Choose your username</label>
+<input required id=handle minlength=3 maxlength=16 pattern="[A-Za-z][A-Za-z0-9_]{2,15}" title="Start with a letter. Use 3–16 letters, numbers or underscores." autocomplete=off>
+<button type=button id=generate>Generate username</button><button class=gold>Enter world</button></form><p id=feedback role=status></p>
 <button id=retry hidden>Try again</button>
 </section>
 <main hidden>
@@ -38,6 +34,6 @@
 <aside class=left><article><small>Your ranger</small><div id=stats></div></article>
 <article><div id=tabs></div><div id=panel></div></article>
 <article><div class=row><h2>Party</h2><small id=count></small></div><div id=party></div></article></aside>
-<aside class=right><article><small id=phase></small><h2 id=title></h2><div id=targets></div><div id=actions></div><div id=queued></div></article>
+<aside class=right><article id=claimBox hidden><button id=claim>Claim guest account with Google</button><div id=expiry>Guest progress expires after 3 minutes offline.</div></article><article><small id=phase></small><h2 id=title></h2><div id=targets></div><div id=actions></div><div id=queued></div></article>
 <article><h2>Field notes</h2><div id=log></div></article></aside></main>
 <script src=game.js></script><script src=map.js></script><script src=ui.js></script></html>

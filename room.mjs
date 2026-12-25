@@ -36,7 +36,7 @@ export function act(r,uid,msg) {
   const {a,i=0}=msg
   if (!Number.isSafeInteger(i)) return false
   if (a==='reset' && !p.h) {
-    Object.assign(G.spawn(w,id,p.vault),{revision:p.revision,extractions:p.extractions})
+    Object.assign(G.spawn(w,id,p.vault),{revision:p.revision,extractions:p.extractions,username:p.username})
     checkpoint(r,uid)
     return true
   }
@@ -64,6 +64,7 @@ export function tick(r,now=Date.now(),roll=Math.random) {
     const p=w.players[id]
     // Successful extraction replaces the old character in G.step.
     if (p!==prior[id]) {
+      p.username=prior[id].username
       p.extractions=prior[id].extractions+1
       p.revision=prior[id].revision
     }
@@ -82,7 +83,7 @@ export function view(r,uid,left=5000) {
   if (!id) return null
   for (const p of Object.values(r.world.players)) {
     players[p.id]=p.id===id ? structuredClone(p) :
-      {id:p.id,k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
+      {id:p.id,username:p.username,k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
   }
   // The map shows monster and loot counts. Never reveal uncollected items.
   const tiles=r.world.tiles.map(t=>({
@@ -90,4 +91,31 @@ export function view(r,uid,left=5000) {
     loot:t.loot.map(l=>({bag:Array(l.bag.length).fill(null)}))
   }))
   return {world:{teams:r.world.teams,invite:r.world.invites?.[id],fights:r.world.fights,turn:r.world.turn,players,tiles},id,left,saving:!!r.pending[uid]}
+}
+
+// Guest identity leases are private to the room, never part of a world view.
+export const grace=180000
+export function trackGuests(r,connected,now){
+ for(const [uid,g] of Object.entries(r.guests||{})){
+  if(connected.has(uid)&&!g.claimed)g.until=0
+  else if(!g.until)g.until=now+grace
+ }
+}
+export function transferGuest(r,source,dest,save,now){
+ const guest=r.guests?.[source]
+ if(!guest||guest.claimed||guest.until&&guest.until<=now||r.users[dest]||r.pending[dest]||save?.revision!==0||save?.k!=null||save?.bag?.length||save?.vault?.length||save?.eq?.some(x=>x!=null))return false
+ const seat=r.users[source]
+ const p=seat?r.world.players[seat]:r.pending[source]||guest.snapshot
+ if(!p)return false
+ if(seat){
+  r.users[dest]=seat
+  delete r.users[source]
+  delete r.departing[source]
+ }
+ r.pending[dest]=structuredClone({...p,q:null,revision:Math.max(1,p.revision+1)})
+ if(seat)p.revision=r.pending[dest].revision
+ delete r.pending[source]
+ guest.claimed=true
+ guest.until=now
+ return true
 }

@@ -63,3 +63,23 @@ body:has(main:not([hidden])){height:auto}
 aside{display:contents}.left article:first-child{order:1}.right article:first-child{order:2}.left article{order:3}.right article:last-child{order:4}
 article{padding:10px}#stats .row{margin:3px 0}progress{margin:3px 0;height:8px}#legend{font-size:12px}h2{font-size:20px}
 }
+body:has(#connect:not([hidden])) header{border:0;background:transparent;justify-content:flex-end}
+body:has(#connect:not([hidden])) header :is(.brand,#mode,#full,#clock){display:none}
+#connect{padding:32px 28px 20px;border:3px solid #ffda80;border-radius:0;box-shadow:0 0 0 5px #081d20,inset 0 0 0 4px #205048,0 10px 0 5px #081d2077}
+.crest{width:94%;margin-bottom:28px}
+#connect button,#claim,.right button{border-radius:0;min-height:48px;box-shadow:inset 0 -4px #0003,inset 0 2px #fff3}
+#google{display:flex;justify-content:center;align-items:center;gap:12px;background:#fff;color:#182530}
+#connect button{font-size:16px}
+#connect #switchLogin{background:none;border:0;color:#ffda80;box-shadow:none;font-size:14px}
+#returning{text-align:left}#returning label{display:block;margin-top:12px}
+#feedback:empty{display:none}
+#presence{display:flex;align-items:center;gap:10px;padding:12px;background:#081d20;border:2px solid #977347;box-shadow:0 3px #051114;color:#fff0cd;white-space:nowrap;font:700 14px monospace}
+#presence i{background:#8ba09b;width:12px;height:12px;clip-path:polygon(25% 0,75% 0,75% 25%,100% 25%,100% 75%,75% 75%,75% 100%,25% 100%,25% 75%,0 75%,0 25%,25% 25%)}
+#presence.live i{background:#52ed79;box-shadow:inset 0 -3px #129955}
+.right article{border-radius:0;border:2px solid #b49357;box-shadow:inset 0 0 0 3px #081d20,inset 0 0 0 5px #26504b}
+.right button,#claim{font:bold 15px/1.25 monospace}
+#claim{width:100%;background:#ffda80;color:#081d20}
+#expiry{font-size:14px;margin-top:8px}
+.pixel{display:block;image-rendering:pixelated;max-width:100%;height:auto;pointer-events:none}
+#presence .pixel{max-width:142px}
+@media(max-width:740px){#claimBox{order:5}#presence{padding:8px}#account{justify-content:flex-end}#connect{width:90vw;padding:24px 16px}}

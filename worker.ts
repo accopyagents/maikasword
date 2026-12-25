@@ -1,4 +1,4 @@
-import {expandRoom, createRoom, join, leave, act, tick, view} from './room.mjs'
+import {trackGuests, transferGuest, expandRoom, createRoom, join, leave, act, tick, view} from './room.mjs'
 
 const base='https://mihknimofaneigopbznv.supabase.co'
 const apikey='sb_publishable_BL-z5Fyq05AVd8v81G3y_w_XS6yevVx'
@@ -8,6 +8,7 @@ type Peer = {uid?:string; expires:number; loading?:boolean; turn?:number; count?
 export default {
   fetch(req:Request,env:Env) {
     const url=new URL(req.url)
+    if(url.pathname==='/online'&&req.method==='GET')return env.WORLD.get(env.WORLD.idFromName('greenreach')).fetch(req)
     if (url.pathname!=='/world') return new Response('Not found',{status:404})
     if (req.headers.get('Origin')!==url.origin) return new Response('Forbidden',{status:403})
     if (req.headers.get('Upgrade')?.toLowerCase()!=='websocket') return new Response('WebSocket required',{status:426})
@@ -21,12 +22,22 @@ async function authenticate(token:string) {
     headers:{apikey,Authorization:'Bearer '+token},signal:AbortSignal.timeout(6000)
   })
   if (!response.ok) throw Error()
-  const {id}=await response.json<{id:string}>()
+  const {id,app_metadata,email,identities}=await response.json<any>()
+  const google=!!identities?.some((i:any)=>i.provider==='google')
+  const guest=!google&&app_metadata?.guest===true&&/^ranger[0-9a-f]{12}@guest\.maikasword\.invalid$/.test(email)
   // Read expiry only after checking the exact access token with Supabase.
   const encoded=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')
   const {exp,sub}=JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length/4)*4,'=')))
   if (!id || sub!==id || !Number.isSafeInteger(exp) || exp*1000<=Date.now()) throw Error()
-  return {uid:id,expires:exp*1000}
+  return {uid:id,expires:exp*1000,guest,google}
+}
+async function guestRpc(name:string,body:object,token?:string){
+ const headers:Record<string,string>={apikey,'Content-Type':'application/json'}
+ if(token)headers.Authorization='Bearer '+token
+ const response=await fetch(base+'/rest/v1/rpc/maisword_'+name,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(4500)})
+ if(!response.ok)throw Error('Guest lifecycle unavailable')
+ return response.json()
+
 }
 
 function end(ws:WebSocket,code:number,error:string) {
@@ -36,12 +47,13 @@ function end(ws:WebSocket,code:number,error:string) {
 export class Greenreach {
   private ctx:DurableObjectState
   private env:Env
-  private r!:ReturnType<typeof createRoom>
+  private r!:ReturnType<typeof createRoom> & {guests:Record<string,{lease:string;until:number;claimed?:boolean;snapshot?:any}>}
   constructor(ctx:DurableObjectState,env:Env) {
     this.ctx=ctx
     this.env=env
     ctx.blockConcurrencyWhile(async()=>{
       this.r=await ctx.storage.get<ReturnType<typeof createRoom>>('room') ?? createRoom()
+      this.r.guests??={}
       expandRoom(this.r)
     })
   }
@@ -72,11 +84,14 @@ export class Greenreach {
   private peers() {
     return this.ctx.getWebSockets().filter(ws=>ws.readyState===1)
   }
+  private connected(){
+    return new Set(this.peers().map(ws=>ws.deserializeAttachment() as Peer).filter(p=>p.uid&&p.expires>Date.now()).map(p=>p.uid))
+  }
   private send(ws:WebSocket) {
     const peer:Peer=ws.deserializeAttachment()
     if (!peer.uid || peer.expires<=Date.now()) return
     const snapshot=view(this.r,peer.uid,Math.max(0,this.r.deadline-Date.now()))
-    if (snapshot) try { ws.send(JSON.stringify(snapshot)) } catch {}
+    if (snapshot) try { ws.send(JSON.stringify({...snapshot,online:this.connected().size,guest:!!this.r.guests[peer.uid]})) } catch {}
   }
   private broadcast() {
     for (const ws of this.peers()) this.send(ws)
@@ -84,8 +99,10 @@ export class Greenreach {
   private async commit() {
     const r=this.r
     // Same-turn storage writes are committed atomically before socket output.
-    const next=r.deadline || (this.peers().length ? Date.now()+12000 :
+    trackGuests(r,this.connected(),Date.now())
+    let next=r.deadline || (this.peers().length ? Date.now()+12000 :
       Object.keys(r.pending).length ? Date.now()+30000 : 0)
+    for(const g of Object.values(r.guests))if(g.until)next=Math.min(next||Infinity,Math.max(Date.now()+1000,g.until))
     const storage=this.ctx.storage
     await Promise.all([storage.put('room',r),next ? storage.setAlarm(next) : storage.deleteAlarm()])
   }
@@ -99,7 +116,8 @@ export class Greenreach {
     r.deadline=Object.keys(r.users).length ? now+5000 : 0
     return true
   }
-  async fetch() {
+  async fetch(req:Request) {
+    if(new URL(req.url).pathname==='/online')return Response.json({online:this.connected().size},{headers:{'Cache-Control':'no-store'}})
     if (this.peers().length>=48) return new Response('World full',{status:503})
     const [client,ws]=Object.values(new WebSocketPair())
     this.ctx.acceptWebSocket(ws)
@@ -117,8 +135,14 @@ export class Greenreach {
     if (!peer.uid) {
       if (peer.loading) return
       ws.serializeAttachment({...peer,loading:true})
-      let identity
-      try { identity=await authenticate(msg?.token) }
+      let identity,source
+      try {
+        identity=await authenticate(msg?.token)
+        if(msg.claim){
+          source=await authenticate(msg.claim)
+          if(!identity.google||!source.guest||source.uid===identity.uid)throw Error()
+        }
+      }
       catch { return end(ws,4003,'Sign in again') }
       await this.ctx.blockConcurrencyWhile(async()=>{
         const {uid}=identity
@@ -128,17 +152,43 @@ export class Greenreach {
           await this.commit()
           this.broadcast()
         }
+        const guest=r.guests[uid]
+        if(guest?.claimed||guest?.until&&guest.until<=Date.now())return end(ws,4003,'Guest expired')
         let save
         if (!r.users[uid] && !r.pending[uid]) {
           if (Object.keys(r.pending).length>=48) return end(ws,4010,'Save service busy')
-          try { save=await this.sync(uid) }
+          try { save=guest?.snapshot??await this.sync(uid) }
           catch { return end(ws,4010,'Cannot load character') }
         }
         if (ws.readyState!==1 || identity.expires<=Date.now()) return end(ws,4003,'Session expired')
-        for (const old of this.peers()) if (old!==ws && old.deserializeAttachment()?.uid===uid)
+        if(identity.guest&&!guest){
+          try{
+            const lease=await guestRpc('claim_guest',{},msg.token)
+            if(typeof lease!=='string')throw Error()
+            r.guests[uid]={lease,until:0,snapshot:save}
+          }catch{return end(ws,4010,'Guest setup unavailable')}
+        }
+        let username
+        const now=Date.now()
+        if(source&&!transferGuest(structuredClone(r),source.uid,uid,save,now))return end(ws,4009,'Existing progress or expired guest.')
+        try{
+          username=await guestRpc('name',source?{guest_ticket:r.guests[source.uid].lease}:{chosen:typeof msg.name==='string'?msg.name:null},msg.token)
+        }catch{
+          await this.commit()
+          return end(ws,4010,'Username service unavailable')
+        }
+        if(!username){
+          await this.commit()
+          if(source)return end(ws,4009,'This Google account already has a character.')
+          ws.send(JSON.stringify({chooseName:true,taken:!!msg.name}))
+          return ws.close(4008,'Choose a name')
+        }
+        if(source)transferGuest(r,source.uid,uid,save,now)
+        for (const old of this.peers()) if (old!==ws && (old.deserializeAttachment()?.uid===uid||source&&old.deserializeAttachment()?.uid===source.uid))
           end(old,4001,'Signed in elsewhere')
         ws.serializeAttachment(identity)
-        join(r,uid,save)
+        const id=join(r,uid,save)
+        r.world.players[id].username=username
         if (!r.deadline) r.deadline=Date.now()+5000
         await this.commit()
         this.broadcast()
@@ -169,9 +219,25 @@ export class Greenreach {
     // External saves run outside turn resolution. Clear only the exact version
     // acknowledged, since another action can enter while fetch is in flight.
     const r=this.r
+    for(const [uid,g] of Object.entries(r.guests)){
+      if(!g.until||g.until>Date.now()||r.users[uid])continue
+      g.claimed=true
+      try{
+        await guestRpc('expire_guest',{lease:g.lease})
+        await this.ctx.storage.delete('character:'+uid)
+        delete r.pending[uid]
+        delete r.guests[uid]
+      }catch{g.until=Date.now()+30000}
+      await this.commit()
+    }
     const entries=Object.entries(r.pending).slice(0,24)
     await Promise.all(entries.map(async ([uid,p]:[string,any])=>{
       try {
+        if(r.guests[uid]){
+          r.guests[uid].snapshot=p
+          delete r.pending[uid]
+          return
+        }
         const saved=await this.sync(uid,p)
         if (saved.revision===p.revision && r.pending[uid]?.revision===p.revision)
           delete r.pending[uid]
