@@ -129,9 +129,14 @@ test('death drops carried items only, and a new run keeps the vault', () => {
   assert.deepEqual(r.world.tiles[38].loot[0].bag, [1, 0])
   const death = r.pending[B]
   assert.equal(death.h, 0)
+  assert.deepEqual(death.death.items,[1,0])
+  assert(!view(r,A).world.players[b.id].death)
+  r.world.tiles[38].loot[0].bag.pop()
+  assert.deepEqual(view(r,B).world.players[b.id].death.items,[1,0])
   assert.deepEqual(death.bag, [])
   assert.equal(send(r, B, 'reset'), true)
   assert.ok(r.pending[B].revision > death.revision)
+  assert(!player(r,B).death)
   assert.equal(player(r, B).k, 36)
   assert.deepEqual(player(r, B).bag, [])
   assert.deepEqual(player(r, B).vault, [10])
@@ -396,6 +401,7 @@ test('idle death drops equipment once, keeps vault and cannot be delayed by repe
  assert(!removeIdle(r,now+300001))
  assert.deepEqual(r.world.tiles[36].loot.map(l=>l.bag),[[1,0]])
  assert.equal(r.pending[A].h,0)
+ assert.deepEqual(r.pending[A].death.items,[1,0]);assert.equal(r.pending[A].death.foe,null)
  assert.deepEqual(r.pending[A].vault,[7])
  join(r,A,fresh());assert.equal(player(r,A).h,0)
 })
@@ -576,4 +582,35 @@ test('Moonwell raises Mana capacity',()=>{
  assert.equal(G.stats(p).mana,20)
  p.eq[7]=10
  assert.equal(G.stats(p).mana,40)
+})
+
+for(const [name,kit] of Object.entries(G.moves))test(name+' adapts to Parry, respects stun and guards one strike',()=>{
+ const r=pair(),w=r.world,a=player(r,A),m={id:1,name,d:5,h:100,max:100}
+ const f=w.fights[38]={mob:true,left:[a.id],right:[1],due:2}
+ w.tiles[38].m=[m]
+ function round(action){
+  a.q={a:action,i:1}
+  G.resolveBattle(w,38,now)
+  return f.tactics[1]
+ }
+ assert.equal(round('parry').last,kit[0])
+ assert.equal(m.stun,1)
+ assert.equal(round('parry').last,'Stunned')
+ assert.equal(a.stun,1)
+ const state=round('wait')
+ assert.equal(state.last,kit[1]);assert.equal(state.power,3);assert.equal(a.h,50)
+ round('wait');assert.equal(a.h,43);assert.equal(state.power,0)
+ state.turn=2
+ round('wait');assert.equal(state.last,kit[2]);assert(state.shield)
+ round('hit');assert.equal(m.h,97);assert(!state.shield)
+ round('hit');assert.equal(m.h,92)
+})
+test('unstunned pack members prepare immediately on a repeated Parry',()=>{
+ const r=pair(),w=r.world,a=player(r,A)
+ w.fights[38]={mob:true,left:[a.id],right:[1,2],due:2}
+ w.tiles[38].m=[1,2].map(id=>({id,name:'Wolf',d:5,h:15,max:15}))
+ for(let n=0;n<2;n++){a.q={a:'parry',i:1};G.resolveBattle(w,38,now)}
+ assert.equal(w.fights[38].tactics[2].last,'Howl')
+ assert.equal(a.h,46)
+ assert.equal(a.stun,1)
 })

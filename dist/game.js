@@ -263,13 +263,46 @@ function resolveBattle(w,k,now,roll=Math.random){
  f.due=w.turn+2
  encounters(w)
 }
+const moves={
+ Slime:['Splatter','Bubble Up','Gel Shield'],
+ Wolf:['Bite','Howl','Sidestep'],
+ Wraith:['Soul Touch','Gather Gloom','Phase'],
+ Ogre:['Club Smash','Enrage','Brace']
+}
+function monsterAction(m,state){
+ const [attack,buff,guard]=moves[m.name]||moves.Slime
+ state.turn=(state.turn||0)+1
+ if(state.prepare){
+  state.prepare=false
+  if(!state.power){state.power=Math.ceil(m.d/2);state.last=buff;return 0}
+  state.shield=true;state.last=guard;return 0
+ }
+ if(!state.power&&!state.shield&&state.turn%4===3){
+  state.shield=true;state.last=guard;return 0
+ }
+ if(!state.power&&state.turn%5===0){
+  state.power=Math.ceil(m.d/2);state.last=buff;return 0
+ }
+ const damage=m.d+(state.power||0)
+ state.power=0;state.last=attack
+ return damage
+}
+function fall(w,p,now,foe=null){
+ const bag=p.bag.concat(p.eq.filter(i=>i!=null))
+ // Preserve a private snapshot even after the ground pile is looted.
+ p.death={foe,items:bag.slice(),expires:now+300000}
+ w.tiles[p.k].loot.push({bag,body:true,end:p.death.expires})
+ ground(w,p.k)
+ p.h=0;p.q=null;p.bag=[];p.eq.fill(null)
+ log(p,foe?'Fallen. Your body lasts five minutes.':'You fell after five minutes offline.')
+}
 function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null){
  if(onlyTile===null)w.turn++
  let ps=Object.values(w.players).filter(p=>p.h>0).sort((a,b)=>stats(b).dex-stats(a).dex)
  function drop(k,bag,body=false){w.tiles[k].loot.push({bag,body,end:now+300000});ground(w,k)}
- function hit(t,d){
+ function hit(t,d,attacker){
  t.h=Math.max(0,t.h-Math.max(1,d-stats(t).arm))
- if(!t.h){drop(t.k,t.bag.concat(t.eq.filter(i=>i!=null)),true);t.bag=[];t.eq.fill(null);log(t,'Fallen. Your body lasts five minutes.')}
+ if(!t.h)fall(w,t,now,attacker.username||attacker.name||"A ranger")
  }
  if(onlyTile===null)for(const t of w.tiles)t.loot=t.loot.filter(l=>l.end>now)
  const guards=new Set(), events=[]
@@ -304,6 +337,17 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
   const f=w.fights?.[k]
   if(onlyTile!==null&&k!==onlyTile)return
   if(!ps.some(p=>p.k===k))return
+  if(f?.mob&&!waiting.has(f.left[0])){
+   const parries=f.left.filter(id=>guards.has(w.players[id]))
+   const repeat=parries.some(id=>f.parries?.includes(id))
+   f.parries=parries
+   f.tactics??={}
+   for(const id of f.right){
+    const state=f.tactics[id]??={}
+    if(repeat)state.prepare=true
+    if(t.m.find(m=>m.id===id)?.stun)state.last='Stunned'
+   }
+  }
   for(const x of t.m)if(!w.fights||(f?.mob&&f.right.includes(x.id)&&!waiting.has(f.left[0])))schedule(x,k,null)
  })
  events.sort((a,b)=>b.dex-a.dex)
@@ -312,7 +356,11 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
   if(!p.h)continue
   if(!q){
    const victim=ps.find(o=>o.k===k&&(!w.fights||w.fights[k]?.left.includes(o.id))&&o.h&&w.players[o.id]===o)
-   if(victim&&!block(victim,p))hit(victim,p.d)
+   if(victim){
+    const state=w.fights?.[k]?.tactics?.[p.id]
+    const damage=state?monsterAction(p,state):p.d
+    if(damage&&!block(victim,p))hit(victim,damage,p)
+   }
    continue
   }
   if(p.k!==k||w.players[p.id]!==p)continue
@@ -362,9 +410,12 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  if(target&&block(target,p))continue
  p.m-=cost;let d=s.pow*(cost===5?2:1)
  p.h=Math.min(s.hp,p.h+s.heal)
- if(target)hit(target,d)
+ if(target)hit(target,d,p)
  else for(let x of s.storm?t.m.filter(x=>!w.fights||w.fights[k]?.right.includes(x.id)):[mob]){
- x.h=Math.max(0,x.h-d)
+ const state=w.fights?.[k]?.tactics?.[x.id]
+ const damage=state?.shield?Math.ceil(d/2):d
+ if(state)state.shield=false
+ x.h=Math.max(0,x.h-damage)
  if(!x.h){let n=Math.floor(Math.random()*items.length);drop(k,[n]);log(p,x.name+' dropped '+items[n][0]);t.m.splice(t.m.indexOf(x),1);t.next=now+60000}
  }
  }
@@ -382,6 +433,6 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  p.m=Math.min(s.mana,p.m+s.mana/10)
  }
 }
-return {safe,checkProtection,ground,transfer,pvp,resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
+return {moves,fall,safe,checkProtection,ground,transfer,pvp,resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
 })()
 if(typeof module!=='undefined')module.exports=Game

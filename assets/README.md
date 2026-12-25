@@ -45,3 +45,7 @@ Each row reads left to right. The first three sheets use transparent 42 × 42 ce
 Run `node assets/export.mjs` from the repository root with Node 22 or newer. Commit regenerated SVGs with changes to [map rendering](../dist/map.js), [pixel lettering](../dist/ui.js), or the [login icon](../dist/index.html). The game draws sprites directly in the browser. Terrain, rivers, bridges and targeting marks use the map renderer. [CSS](../dist/style.css) defines frames, colors and the presence indicator.
 
 The PNGs mirror the approved [originals](../art/). When changing the logo, keep [the served copy](../dist/logo.png) in sync.
+
+![End of run](memorial.svg)
+
+The death screen uses this 240 × 72 sunset scene.

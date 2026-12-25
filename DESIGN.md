@@ -176,3 +176,20 @@ Prepare equipment before deploying. During a run, use extraction gates to bank l
 - Lock all ground loot for everyone on a tile during any battle, including spectators and later arrivals. Check the lock when queuing and resolving a pickup. Unlock only when combat ends.
 - E13 is a normal Foxglove Woods tile. New spawns receive PvP Safe. The tag ends immediately on entering Tier II or higher, or on a valid Fight attempt against an untagged player. Returning to green terrain or reconnecting never restores it. Only a new spawn after death or extraction restores protection. Untagged players can fight anywhere. Never pull protected party members into PvP. Monsters ignore the tag.
 - Show Power, Dexterity and Mana on separate rows with pixel icons. Gear and bag use square slots. Show vault slots only in prep. Omit field guide and field notes.
+
+## Death screen
+
+Replace all play controls on death with the location, opponent or offline cause, and a private list of dropped items. Keep the summary through reconnects even if someone loots the body. Banked items stay safe. Start a new run returns the player to prep with fresh spawn protection. Never respawn automatically.
+
+## Monster actions
+
+Each monster spends one action per eligible round. Two consecutive Parries by the same player prompt the pack to prepare. Stunned monsters skip their action and prepare on their next available turn. A charged monster guards instead of stacking buffs. This memory ends with the encounter.
+
+| Monster | Attack | Self-buff | Defense |
+| --- | --- | --- | --- |
+| Slime | Splatter | Bubble Up | Gel Shield |
+| Wolf | Bite | Howl | Sidestep |
+| Wraith | Soul Touch | Gather Gloom | Phase |
+| Ogre | Club Smash | Enrage | Brace |
+
+A buff adds half the base attack, rounded up, to the next attack attempt. Guard halves the next incoming hit, rounding damage up. Normally monsters guard on action 3 and every fourth action thereafter when uncharged and unguarded, and prepare every fifth action if uncharged. Show each monster’s last move and active bonuses in the target list.

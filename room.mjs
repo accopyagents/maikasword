@@ -62,12 +62,7 @@ export function removeIdle(r,now){
  for(const [uid,until] of Object.entries(r.departing)){
   const id=r.users[uid],p=w.players[id]
   if(!p||p.h&&until>now)continue
-  if(p.h){
-   p.h=0;p.q=null
-   w.tiles[p.k].loot.push({bag:p.bag.concat(p.eq.filter(i=>i!=null)),body:true,end:now+300000})
-   p.bag=[];p.eq.fill(null)
-   p.log=['You fell after five minutes offline.',...p.log].slice(0,5)
-  }
+  if(p.h)G.fall(w,p,now)
   if(!r.expired?.[uid])checkpoint(r,uid)
   else {delete r.expired[uid];delete r.pending[uid]}
   delete r.users[uid];delete r.departing[uid];delete w.players[id]

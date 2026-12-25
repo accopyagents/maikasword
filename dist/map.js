@@ -254,3 +254,35 @@ function drawClock(c,n,offset=0){
  }
  rect(26,1,4,3,ink);rect(27,1,2,2,accent)
 }
+
+// A sword and torn pennant above the valley at sunset.
+function drawMemorial(c){
+ const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
+ const sky=['#25213e','#393054','#5e375a','#944863','#c25c60','#e57b61','#f29d6d','#ffc683']
+ sky.forEach((col,i)=>box(0,i*7,240,72-i*7,col))
+ for(let i=0;i<38;i++)box(i*83%240,i*47%29,1,1,'#ffdfa1')
+ for(let y=-17;y<=17;y++){
+  const r=Math.round(Math.sqrt(289-y*y))
+  box(120-r,33+y,2*r,1,'#ffe2a0')
+ }
+ for(let i=0;i<3;i++)for(let x=0;x<240;x+=2){
+  const y=Math.round(41+i*9+Math.sin(x/11+i)*4+Math.cos(x/5)*2-Math.abs(x-120)*.13)
+  box(x,y,2,72-y,['#83405b','#472e4b','#221e36'][i])
+ }
+ for(let i=0;i<46;i++){
+  const x=i*6,h=6+Math.floor(Math.abs(120-x)*.23)+i*11%8
+  for(let j=0;j<h;j++){
+   const w=Math.floor(j/5+j%6/3)
+   box(x-w,65-h+j,w*2+1,1,'#101929')
+  }
+ }
+ for(let x=0;x<240;x+=2)box(x,Math.min(66,51+Math.floor(Math.abs(x-120)*.22))+x%6,2,21,'#101929')
+ box(117,25,6,30,'#231e32');box(118,26,2,25,'#fff1c4');box(120,26,2,25,'#9aa4b9')
+ box(118,11,4,13,'#321f31');box(117,10,6,4,'#ffcd70')
+ box(108,23,24,4,'#402538');box(109,23,22,2,'#ffcb66')
+ for(let i=0;i<36;i++){
+  const y=18+Math.round(Math.sin(i/5)*2)
+  box(119-i,y,1,6-i%3,'#952d45');box(119-i,y,1,1,'#ff7461')
+ }
+ for(let i=0;i<26;i++)box(60+i*37%120,55+i*7%16,2,1,'#9b534b')
+}

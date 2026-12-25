@@ -40,3 +40,20 @@ Keep the online-only client and Worker in sync. Read README.md and run both test
 5. Preserve saves when changing item indices or state shape. Document migrations and limitations. Keep the README accurate about which features are live.
 
 Keep owner-facing updates short. Report what changed, what was tested and any outstanding blocker.
+
+## Death screen
+
+Replace all play controls on death with the location, opponent or offline cause, and a private list of dropped items. Keep the summary through reconnects even if someone loots the body. Banked items stay safe. Start a new run returns the player to prep with fresh spawn protection. Never respawn automatically.
+
+## Monster actions
+
+Each monster spends one action per eligible round. Two consecutive Parries by the same player prompt the pack to prepare. Stunned monsters skip their action and prepare on their next available turn. A charged monster guards instead of stacking buffs. This memory ends with the encounter.
+
+| Monster | Attack | Self-buff | Defense |
+| --- | --- | --- | --- |
+| Slime | Splatter | Bubble Up | Gel Shield |
+| Wolf | Bite | Howl | Sidestep |
+| Wraith | Soul Touch | Gather Gloom | Phase |
+| Ogre | Club Smash | Enrage | Brace |
+
+A buff adds half the base attack, rounded up, to the next attack attempt. Guard halves the next incoming hit, rounding damage up. Normally monsters guard on action 3 and every fourth action thereafter when uncharged and unguarded, and prepare every fifth action if uncharged. Show each monster’s last move and active bonuses in the target list.

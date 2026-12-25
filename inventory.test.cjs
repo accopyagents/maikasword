@@ -58,6 +58,16 @@ for(const n of [5,4,3,2,1]){
 direction(37,'a');held.timer();assert(walking)
 world.fights[38]={left:[p.id],right:[1],mob:true}
 advanceWalk();assert(!walking)
+p.h=0;p.death={foe:'Wolf',items:[0,0,1],expires:Date.now()+300000}
+paint()
+assert.equal(board.className,'fallen');assert(!$('death').hidden)
+assert.equal($('defeat').textContent,'Defeated by Wolf.')
+assert.equal($('lost').children.length,3)
+document.onkeydown(right);assert(!held)
+$('restart').onclick();assert.equal(sent.at(-1).a,'reset')
+p=G.spawn(world,p.id);world.fights={};paint()
+assert($('death').hidden);assert.equal(board.className,'prep')
+console.log('Death screen, duplicate drops and restart passed')
 console.log('Walking, cancellation and combat stop passed')
 console.log('Prep, click equip, drag equip, deploy, bag and field checks passed')
 `,box)

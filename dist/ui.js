@@ -93,6 +93,8 @@ function showGround(t,locked){
 }
 function paint(){
  board.hidden=false
+ $('death').hidden=!!p.h
+ if(!p.h)return showDeath()
  const f=world.fights?.[p.k],playing=G.fighter(f,p.id),team=G.team(world,p.id),leader=team[0]===p.id
  if(!f||playing)watching=false
  const wasBattle=!!battle
@@ -147,15 +149,16 @@ function paint(){
  if(p.stun)$('stats').innerHTML+='<b>Stunned · 1 move</b>'
  let choices=playing?G.enemies(f,p.id).map((id,index)=>{
   const o=f.mob?t.m.find(m=>m.id===id):world.players[id]
-  return [id,(f.mob?o.name+' '+(index+1):name(id))+' · '+o.h+' HP'+(o.stun?' · Stunned':'')]
+  const state=f.mob&&f.tactics?.[id]
+  const move=state?.last?' · '+state.last+(state.power?' (+'+state.power+' attack)':'')+(state.shield?' (guarded)':''):''
+  return [id,(f.mob?o.name+' '+(index+1):name(id))+' · '+o.h+' HP'+(o.stun?' · Stunned':'')+move]
  }):[]
  if(!choices.some(x=>x[0]===target))target=choices[0]?.[0]
  draw(world,p,wide,battle,preparing)
  $('targets').innerHTML=choices.map(([i,n])=>btn('target',i,n,i===target?'active':'')).join('')
- $('title').textContent=!p.h?'You fell':choices.length?'Choose a target':f?'Fight in progress':'Explore'
+ $('title').textContent=choices.length?'Choose a target':f?'Fight in progress':'Explore'
  let actions=btn('wait',0,'Wait')
- if(!p.h)actions=btn('reset',0,'New run')
- else if(playing)actions=btn('hit',target,'Punch · 2 MP')+(p.eq[0]===0?btn('skill',target,'Slash · 5 MP'):'')+btn('parry',target,'Parry · risk '+p.m+' MP')+(leader?btn('run',0,'Run · 10 MP · '+Math.round(G.runOdds(world,p))+'%'):'')+actions
+ if(playing)actions=btn('hit',target,'Punch · 2 MP')+(p.eq[0]===0?btn('skill',target,'Slash · 5 MP'):'')+btn('parry',target,'Parry · risk '+p.m+' MP')+(leader?btn('run',0,'Run · 10 MP · '+Math.round(G.runOdds(world,p))+'%'):'')+actions
  else if(f)actions=btn('watch',0,watching?'Back to tile':'Watch fight')
  else {
   if(G.pvp(p.k)&&leader)actions=nearby.filter(o=>!G.safe(o)).map(o=>btn('fight',o.id,'Fight '+name(o.id)+(G.safe(p)?' · Lose PvP Safe':''))).join('')+actions
@@ -210,7 +213,7 @@ travelMap.onpointerup=travelMap.onpointercancel=travelMap.onlostpointercapture=e
 document.onkeyup=e=>releaseDirection(e.key.toLowerCase())
 window.addEventListener('blur',()=>releaseDirection())
 document.onkeydown=e=>{
- if(!p||e.ctrlKey||e.metaKey||e.altKey)return
+ if(!p?.h||e.ctrlKey||e.metaKey||e.altKey)return
  const key=e.key.toLowerCase()
  if(preparing)return
  if(key==='escape'&&drawer){openDrawer('');return}
@@ -434,6 +437,12 @@ else{
 }
 function updateClock(){
  if(!world)return
+ if(!p.h){
+  const note=p.death?.items.length?(Date.now()+clockOffset<p.death.expires?'Drops last up to five minutes.':'The drops have expired.'):''
+  const message=(note?note+' ':'')+'Banked items are safe.'
+  if($('remains').textContent!==message)$('remains').textContent=message
+  return
+ }
  const el=$('clock')
  const ms=battle?.ends?battle.ends-clockOffset-Date.now():deadline-Date.now()+(battle?(battle.due-world.turn-1)*5000:0)
  if(preparing||battle){
@@ -598,3 +607,42 @@ panel.ondrop=e=>{
  drag=null
 }
 panel.ondragend=()=>{drag=null}
+
+$('restart').onclick=()=>{if(p&&!p.h)send('reset',0)}
+function showDeath(){
+ stopWalking()
+ wide=preparing=watching=false
+ battle=null;drawer=''
+ $('atlas').hidden=$('inventory').hidden=$('drawer').hidden=true
+ updateClock()
+ if(board.className==='fallen'&&$('death').dataset.owner===String(p.id))return
+ board.className='fallen'
+ $('death').dataset.owner=String(p.id)
+ $('mode').textContent=p.username
+ $('fallenAt').textContent=regions[G.depth(p.k)][0]+' · '+G.label(p.k)
+ const d=p.death
+ $('defeat').textContent=!d?'Your run has ended.':d.foe?'Defeated by '+d.foe+'.':'You were offline for five minutes.'
+ const lost=$('lost')
+ lost.replaceChildren()
+ if(d){
+  const counts=new Map()
+  for(const n of d.items)counts.set(n,(counts.get(n)||0)+1)
+  if(!counts.size)lost.textContent='No items dropped.'
+  else {
+   const header=document.createElement('strong')
+   header.style.width='100%'
+   header.textContent='Dropped on death'
+   lost.append(header)
+  }
+  for(const [n,count] of counts){
+   const tag=document.createElement('span'),icon=document.createElement('canvas')
+   icon.width=icon.height=12
+   drawItem(icon.getContext('2d'),n)
+   tag.append(icon,G.items[n][0]+(count>1?' ×'+count:''))
+   lost.append(tag)
+  }
+ }
+ const c=$('memorial').getContext('2d')
+ drawMemorial(c)
+ $('restart').focus({preventScroll:true})
+}

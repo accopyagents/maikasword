@@ -350,3 +350,23 @@ header:has(#clock canvas){padding-block:1px}
  #clock canvas{width:84px;height:48px}
  header:has(#clock canvas) #presence .pixel{max-width:60px}
 }
+
+/* End of a run */
+main.fallen>:not(#death),body:has(main.fallen) #clock{display:none!important}
+#death{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:radial-gradient(ellipse at 50% 30%,#502e3d,#101723 70%);overflow:auto}
+#death article{width:min(470px,100%);min-width:0;overflow:hidden;background:#111f29;border:2px solid #c79358;box-shadow:0 0 0 4px #10131d,0 12px 42px #05091290;text-align:center}
+#memorial{display:block;width:100%;image-rendering:pixelated;border-bottom:2px solid #9a6247}
+#epitaph{padding:clamp(12px,3vh,26px)}
+#fallenAt{color:#ffcb80;letter-spacing:2px}
+#deathTitle{margin:6px 0;color:#fff1cc;font:700 clamp(32px,6vh,52px)/1 Georgia}
+#death p{margin:10px 0;color:#c5d7d7;font-size:14px}
+#lost{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-height:18dvh;overflow:auto;color:#e8ba92;font-size:13px}
+#lost span{display:inline-flex;align-items:center;gap:6px;background:#09161f;border:1px solid #554144;padding:4px 7px}
+#lost canvas{width:24px;height:24px;image-rendering:pixelated}
+#restart{width:100%;margin-top:6px;font-size:17px}
+@media(max-height:540px){
+ #memorial{height:15dvh;object-fit:cover}
+ #death p{margin:4px 0}
+ #epitaph{padding:8px}
+ #deathTitle{font-size:26px}
+}
