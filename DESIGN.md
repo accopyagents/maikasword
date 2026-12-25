@@ -136,6 +136,10 @@ Resolve actions in initiative order, then ongoing damage, deaths and finally the
 
 Display an icon, remaining turns and stack or shield value beside each affected character. Explain skipped actions and damage in the combat log. Moving or escaping retains effects. Death and successful extraction clear them.
 
+## Tileset polish (planned)
+
+Give Greenreach more varied terrain and smoother transitions between grass, paths and shoreline. Preserve the fixed map, tile boundaries and movement rules. Check that players, mobs, loot and gates stand out across the full 9 × 9 view. Follow the [tileset art direction](STYLEGUIDE.md#tileset-polish).
+
 ## Art reference
 
 Follow the [visual style guide](STYLEGUIDE.md). Stun uses a golden dizzy spiral above the affected player or monster.
