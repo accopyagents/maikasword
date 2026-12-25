@@ -18,9 +18,10 @@ const label=k=>String.fromCharCode(65+coords[k][0])+(coords[k][1]+1)
 gates.push(at(18,5),at(19,18),at(5,21),at(5,4))
 function depth(k){
  const [x,y]=coords[k],r=Math.max(Math.abs(x-12),Math.abs(y-12))
- if(k===36||r===12||x===4&&Math.abs(y-12)<=1)return 0
+ if(k===36)return 0
  return r<=1?4:r<=3?3:r<=6?2:1
 }
+const pvp=k=>depth(k)>1
 function near(a,b){
  if(!Number.isInteger(b)||!coords[b])return false
  const [x,y]=coords[a],[u,v]=coords[b]
@@ -45,6 +46,22 @@ function stats(p){
  return s
 }
 function log(p,t){p.log=[t,...p.log].slice(0,5)}
+// Keep save arrays dense. Equipment has fixed slots, including five interchangeable charms.
+function transfer(p,{from,to,i,j,item,other}){
+ const limits={bag:20,eq:12,vault:100}
+ const valid=(key,n)=>typeof key==='string'&&Object.hasOwn(limits,key)&&Number.isInteger(n)&&n>=0&&n<limits[key]&&(key!=='vault'||p.k===36)
+ if(!p.h||!valid(from,i)||!valid(to,j))return false
+ const src=p[from],dst=p[to]
+ if(item==null||src[i]!==item||(dst[j]??null)!==other)return false
+ const fits=(n,key,index)=>n==null||key!=='eq'||items[n][1]===Math.min(index,7)
+ if(!fits(item,to,j)||!fits(other,from,i))return false
+ if(other!=null||from==='eq')src[i]=other
+ else src.splice(i,1)
+ dst[Math.min(j,dst.length)]=item
+ const s=stats(p)
+ p.h=Math.min(p.h,s.hp);p.m=Math.min(p.m,s.wis)
+ return true
+}
 function gear(p,a,i){
  if(!Number.isInteger(i)||i<0||p.h<=0)return
  if(a==='take'&&p.k===36&&p.bag.length<20&&i<p.vault.length)p.bag.push(...p.vault.splice(i,1))
@@ -74,7 +91,7 @@ function runOdds(w,p){
   return escapeChance(stats(p).dex,fastest)
  }
  let fastest=w.tiles[p.k].m.some(x=>x.h>0)?5:0
- if(depth(p.k))for(const o of Object.values(w.players)){
+ if(pvp(p.k))for(const o of Object.values(w.players)){
   if(o.id!==p.id&&o.h>0&&o.k===p.k)fastest=Math.max(fastest,o.eq?stats(o).dex:o.dex)
  }
  return fastest?escapeChance(stats(p).dex,fastest):null
@@ -121,7 +138,7 @@ function encounters(w){
   const k=Number(key),here=id=>live(id)&&w.players[id].k===k
   f.left=f.left.filter(here)
   f.right=f.right.filter(id=>f.mob?w.tiles[k].m.some(m=>m.id===id&&m.h):here(id))
-  if(!f.left.length||!f.right.length){
+  if(!f.mob&&!pvp(k)||!f.left.length||!f.right.length){
    delete fights[k]
    for(const id of f.left.concat(f.mob?[]:f.right))w.players[id].q=null
   }
@@ -188,7 +205,7 @@ function allowed(w,p,a,i){
  const f=w.fights?.[p.k],t=team(w,p.id)
  if(['move','run','fight','bank'].includes(a)&&p.id!==t[0])return false
  if(!f){
-  if(a==='fight')return !!depth(p.k)&&!t.includes(i)&&!!w.players[i]?.h&&w.players[i].k===p.k
+  if(a==='fight')return pvp(p.k)&&!t.includes(i)&&!!w.players[i]?.h&&w.players[i].k===p.k
   return !['hit','skill','parry','run'].includes(a)
  }
  if(!fighter(f,p.id))return a==='move'||a==='wait'
@@ -256,7 +273,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
   const q=p.q&&(!w.fights||allowed(w,p,p.q.a,p.q.i))?p.q:{}, t=w.tiles[p.k]
   p.q=null
   if(!p.stun&&q.a==='parry'){
-   const foe=t.m.find(x=>x.id===q.i)||ps.find(x=>x!==p&&x.k===p.k&&depth(p.k)&&x.id===q.i)
+   const foe=t.m.find(x=>x.id===q.i)||ps.find(x=>x!==p&&x.k===p.k&&pvp(p.k)&&x.id===q.i)
    if(foe&&p.m>0)guards.add(p)
    else log(p,'Parry needs mana and a nearby enemy.')
   }
@@ -312,7 +329,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  log(p,'Vault too full.')
  }
  if(a==='hit'||a==='skill'){
- let mob=t.m.find(x=>x.id===i),target=ps.find(x=>w.players[x.id]===x&&x.id===i&&x!==p&&x.k===k&&depth(k)>0)
+ let mob=t.m.find(x=>x.id===i),target=ps.find(x=>w.players[x.id]===x&&x.id===i&&x!==p&&x.k===k&&pvp(k))
  let cost=a==='hit'?2:5
  if(a==='skill'&&p.eq[0]!==0)continue
  if(!(mob||target)?.h){log(p,'Target unavailable.');continue}
@@ -340,6 +357,6 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  p.m=Math.min(s.wis,p.m+s.wis/10)
  }
 }
-return {resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
+return {transfer,pvp,resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
 })()
 if(typeof module!=='undefined')module.exports=Game

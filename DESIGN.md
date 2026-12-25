@@ -77,7 +77,7 @@ Start with the unarmored [default skin](STYLEGUIDE.md#player-and-equipment). Eac
 
 ## World
 
-Move between adjacent tiles every five seconds. Danger increases toward the center. The safe outer ring follows the fixed square boundary. Planned NPC services include teleportation and player tracking.
+Move between adjacent tiles every five seconds. Danger increases toward the center. Foxglove Woods extends to the map edges. Mobs can appear there, but players cannot attack one another. Only base camp excludes both. Planned NPC services include teleportation and player tracking.
 
 ### Monster generation and encounters
 
@@ -161,7 +161,7 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 
 ## Prototype scope
 
-Start at base camp on E13. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 camera follows players across the 25×25 world. Five-second movement turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
+Start at base camp on E13. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 camera follows players across the 25×25 world. Five-second movement turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. PvP begins at Tier II. Prep shows gear, bag and vault together. In the field, show only gear and bag. Drag or select an item and choose a compatible square to move or swap it.
 
 The earlier private preview may lag behind GitHub. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Dexterity affects order only. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Monster packs follow the generation and encounter rules above.
 

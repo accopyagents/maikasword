@@ -80,6 +80,11 @@ export function act(r,uid,msg) {
     return true
   }
   if (!p.h) return false
+  if(a==='transfer'){
+    if(!G.transfer(p,msg))return false
+    checkpoint(r,uid)
+    return true
+  }
   if (['equip','take','store','off'].includes(a)) {
     const before=JSON.stringify(p)
     G.gear(p,a,i)
@@ -155,8 +160,9 @@ export function view(r,uid,left=5000) {
   for (const p of Object.values(w.players)) {
     if(!visible.has(p.k))continue
     players[p.id]=p.id===id ? structuredClone(p) :
-      {id:p.id,idle:!!r.world.idle?.[p.id],username:p.username,k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
+      {id:p.id,idle:!!r.world.idle?.[p.id],username:p.username,appearance:p.eq.slice(0,7),k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
   }
+  if(center!==36)delete players[id].vault
   // The atlas is drawn from fixed geography. Send only the local square.
   const tiles={},fights={}
   for(const k of visible){

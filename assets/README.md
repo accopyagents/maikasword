@@ -10,7 +10,11 @@ Each row reads left to right. The first three sheets use transparent 42 × 42 ce
 
 ![Ranger variants](rangers.svg)
 
-**[Rangers](rangers.svg)** · Default, Sunblade, Buckler, Oak helm, Mail, Swift boots, combined loadout. These are equipment previews. Pants and gloves still need their own artwork.
+**[Rangers](rangers.svg)** · Default, Sunblade, Buckler, Oak helm, Mail, Swift boots, combined loadout. These are equipment previews. Breeches and Gauntlets occupy frames 7 and 8.
+
+![Items](items.svg)
+
+**[Items](items.svg)** · Twelve 12 × 12 icons in game item ID order. Gear, bag and vault share these icons.
 
 ![Monster sprites](monsters.svg)
 

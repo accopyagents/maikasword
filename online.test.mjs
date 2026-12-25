@@ -12,7 +12,7 @@ const fresh = () => ({revision: 0, extractions: 0, bag: [], eq: null, vault: []}
 const player = (r, user) => r.world.players[r.users[user]]
 const send = (r, user, a, i = 0) => act(r, user, {a, i, turn: r.world.turn})
 
-function pair(tile = 37) {
+function pair(tile = 38) {
   const r = createRoom()
   const a = join(r, A, fresh())
   const b = join(r, B, fresh())
@@ -32,22 +32,22 @@ test('a shared tile exposes targets without private gear, logs or account IDs', 
   b.vault = [10]
   b.bag = [4]
   b.log = ['private note']
-  r.world.tiles[37].loot.push({bag: [5, 8], end: now + 300000})
+  r.world.tiles[38].loot.push({bag: [5, 8], end: now + 300000})
   send(r, B, 'hit', r.users[A])
   const wire = JSON.stringify(view(r, A, 3210))
   const {world, id, left} = JSON.parse(wire)
   assert.equal(id, r.users[A])
   assert.equal(left, 3210)
-  assert.deepEqual(world.players[id].vault, [])
-  assert.deepEqual(world.tiles[37].loot[0].bag, [null, null])
+  assert.deepEqual(world.players[id].vault, undefined)
+  assert.deepEqual(world.tiles[38].loot[0].bag, [null, null])
   const other = world.players[b.id]
-  assert.equal(other.k, 37)
+  assert.equal(other.k, 38)
   assert.equal(other.dex, 10)
   for (const field of ['vault', 'bag', 'log', 'eq', 'q', 'revision', 'extractions']) {
     assert.ok(!(field in other), field)
   }
   for (const secret of [A, B, 'private note']) assert.ok(!wire.includes(secret))
-  assert.deepEqual(view(r, B).world.players[b.id].vault, [10])
+  assert.deepEqual(view(r, B).world.players[b.id].vault, undefined)
 })
 
 test('only current-turn intents apply, scoped to the authenticated user', () => {
@@ -126,7 +126,7 @@ test('death drops carried items only, and a new run keeps the vault', () => {
   tick(r, now)
   assert.equal(player(r, A).h, 50)
   assert.equal(player(r, B).h, 0)
-  assert.deepEqual(r.world.tiles[37].loot[0].bag, [1, 0])
+  assert.deepEqual(r.world.tiles[38].loot[0].bag, [1, 0])
   const death = r.pending[B]
   assert.equal(death.h, 0)
   assert.deepEqual(death.bag, [])
@@ -183,7 +183,7 @@ test('extraction is durable across disconnect and stale database reads', () => {
 })
 
 test('spectator cannot attack, loot or interrupt a mob duel but can leave',()=>{
- const r=pair()
+ const r=pair(37)
  const a=player(r,A), b=player(r,B)
  const t=r.world.tiles[37]
  t.m=[{id:1,h:9,d:3},{id:2,h:9,d:9}]
@@ -214,10 +214,13 @@ test('four players travel together, fight one locked side, and exclude a fifth',
  for(const n of [0,4,5])assert(send(r,'u'+n,'move',37))
  tick(r,now)
  assert(ids.every(id=>r.world.players[id].k===37))
+  assert(!send(r,'u0','fight',ids[4]))
+  for(const n of [0,4,5])assert(send(r,'u'+n,'move',38))
+  tick(r,now+5000)
  assert(!send(r,'u0','fight',ids[2]))
  assert(send(r,'u0','fight',ids[4]))
  tick(r,now+5000)
- assert.deepEqual(r.world.fights[37].left,ids.slice(0,4))
+ assert.deepEqual(r.world.fights[38].left,ids.slice(0,4))
  assert(!send(r,'u5','hit',ids[0]))
  assert(!send(r,'u1','leaveParty'))
  assert(send(r,'u2','hit',ids[4]))
@@ -234,10 +237,10 @@ test('two parties fight four on four while a ninth player watches',()=>{
   assert(send(r,'u'+n,'invite',ids[j]))
   assert(send(r,'u'+j,'accept',ids[n]))
  }
- for(const id of ids)r.world.players[id].k=37
+ for(const id of ids)r.world.players[id].k=38
  assert(send(r,'u0','fight',ids[6]))
  tick(r,now)
- assert.equal(r.world.fights[37].right.length,4)
+ assert.equal(r.world.fights[38].right.length,4)
  assert(!send(r,'u8','hit',ids[0]))
  assert(!send(r,'u1','hit',ids[2]))
  assert(send(r,'u7','hit',ids[1]))
@@ -335,8 +338,8 @@ test('both PvP choices resolve immediately without advancing movement or another
  const r=pair(),w=r.world,a=player(r,A),b=player(r,B)
  const c=join(r,'c'),d=join(r,'d'),e=join(r,'e')
  w.players[c].q={a:'move',i:45}
- w.players[d].k=w.players[e].k=38
- w.fights[38]={left:[d],right:[e],mob:false,due:2}
+ w.players[d].k=w.players[e].k=39
+ w.fights[39]={left:[d],right:[e],mob:false,due:2}
  w.players[d].q={a:'hit',i:e}
  const hit={a:'hit',i:b.id,turn:0,round:0}
  assert(submit(r,A,hit,now))
@@ -347,15 +350,15 @@ test('both PvP choices resolve immediately without advancing movement or another
  assert.equal(w.players[c].q.i,45)
  assert.equal(r.pending[A].h,46)
  assert(!submit(r,A,hit,now+40))
- assert.equal(w.fights[37].ends,now+10030)
+ assert.equal(w.fights[38].ends,now+10030)
  assert(!expireRounds(r,now+10029))
  assert(expireRounds(r,now+10030))
  assert.equal(w.turn,0)
 })
 test('solo PvE resolves instantly, then respects a fresh timeout across world ticks',()=>{
- const r=pair(),w=r.world,a=player(r,A),t=w.tiles[37]
+ const r=pair(),w=r.world,a=player(r,A),t=w.tiles[38]
  t.m=[{id:1,h:9,d:3}];t.last=now
- w.fights[37]={left:[a.id],right:[1],mob:true,due:2}
+ w.fights[38]={left:[a.id],right:[1],mob:true,due:2}
  assert(submit(r,A,{a:'hit',i:1,turn:0},now+1200))
  assert.deepEqual([a.h,t.m[0].h],[48,4])
  tick(r,now+5000);tick(r,now+10000)
@@ -363,14 +366,14 @@ test('solo PvE resolves instantly, then respects a fresh timeout across world ti
  assert(expireRounds(r,now+11200))
  assert.equal(a.h,46)
  assert(submit(r,A,{a:'hit',i:1,turn:2,round:2},now+11300))
- assert(!w.fights[37])
+ assert(!w.fights[38])
  assert.equal(t.loot.length,1)
 })
 test('party readiness requires teammates but excludes stunned actors and spectators',()=>{
  const r=pair(),w=r.world,a=player(r,A),b=player(r,B)
  const c=join(r,'c'),d=join(r,'d')
- w.players[c].k=w.players[d].k=37
- w.fights[37].left.push(c)
+ w.players[c].k=w.players[d].k=38
+ w.fights[38].left.push(c)
  b.stun=1
  assert(submit(r,A,{a:'hit',i:b.id,turn:0},now))
  assert.equal(b.h,50)
@@ -451,4 +454,30 @@ test('atlas renders from fixed terrain alone and field pads corners with ocean',
  box.draw(w,p)
  assert.deepEqual([canvas.width,canvas.height],[378,378])
  assert.equal(log.filter(x=>x[0]==='#123b4b').length,56)
+})
+
+test('Woods protect players across the boundary and still allow packs',()=>{
+ for(let i=0;i<25;i++)for(const k of [G.at(i,0),G.at(i,24),G.at(0,i),G.at(24,i)])assert.equal(G.depth(k),1)
+ const r=pair(37),a=player(r,A),b=player(r,B)
+ G.encounters(r.world)
+ assert(!r.world.fights[37])
+ assert(!send(r,A,'fight',b.id))
+ assert(!send(r,A,'hit',b.id))
+ assert(!G.pvp(36)&&G.pvp(38))
+})
+test('slot validation, swaps and vault access',()=>{
+ const r=pair(36),p=player(r,A)
+ p.vault=[6,7];p.bag=[0]
+ const move=(from,i,to,j,item,other=null)=>act(r,A,{a:'transfer',turn:r.world.turn,from,i,to,j,item,other})
+ assert(!move('vault',0,'eq',0,6))
+ assert(move('vault',0,'eq',6,6))
+ assert(move('vault',0,'eq',11,7))
+ assert(move('eq',6,'bag',19,6))
+ assert(move('bag',0,'bag',1,0,6))
+ assert.deepEqual(p.bag,[6,0])
+ assert(!move('bag',0,'vault',100,6))
+ assert(move('bag',0,'vault',99,6))
+ p.k=37
+ assert(!move('vault',0,'bag',0,6,0))
+ assert.deepEqual(p.vault,[6])
 })

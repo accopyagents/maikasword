@@ -1,18 +1,18 @@
 const $=id=>document.getElementById(id),G=Game
-let world,p,tab='Bag',target,deadline=Date.now()+5000,chosenName,claimSession,claimMessage
+let world,p,target,deadline=Date.now()+5000,chosenName,claimSession,claimMessage
 const btn=(a,i,label,cls='')=>'<button class="'+cls+'" data-a="'+a+'" data-i="'+i+'">'+label+'</button>'
 let clockOffset=0
 let preparing=false,drawer='',lastCamp=false
 function openDrawer(next){
  drawer=drawer===next?'':next
- if(next==='bag')tab='Bag'
+
  if(p)paint()
 }
-$('deploy').onclick=()=>{preparing=false;drawer='';tab='Bag';paint()}
-$('camp').onclick=()=>{if(p?.k===36&&p.h){preparing=true;tab='Vault';drawer='';wide=false;paint()}}
+$('deploy').onclick=()=>{preparing=false;drawer='';paint()}
+$('camp').onclick=()=>{if(p?.k===36&&p.h){preparing=true;drawer='';wide=false;paint()}}
 $('pack').onclick=()=>openDrawer('bag')
 $('squad').onclick=()=>openDrawer('party')
-$('journal').onclick=()=>openDrawer('log')
+
 $('closePanel').onclick=$('closeBag').onclick=()=>openDrawer('')
 let wide=false,battle=null,watching=false
 scenery($('sky').getContext('2d'))
@@ -23,7 +23,7 @@ function paint(){
  const wasBattle=!!battle
  battle=playing||watching?f:null
  const atCamp=p.k===36&&!!p.h
- if(atCamp&&!lastCamp){preparing=true;tab='Vault';wide=false;drawer=''}
+ if(atCamp&&!lastCamp){preparing=true;wide=false;drawer=''}
  if(!atCamp)preparing=false
  lastCamp=atCamp
  if(battle&&!wasBattle||!p.h)drawer=''
@@ -33,10 +33,10 @@ function paint(){
  $('profile').hidden=$('deploy').hidden=!preparing
  $('closeBag').hidden=preparing
  $('storageTitle').textContent=preparing?'Camp vault':'Inventory'
- $('drawer').hidden=!['party','log'].includes(drawer)
- $('log').hidden=drawer!=='log'
+ $('drawer').hidden=drawer!=='party'
+
  $('party').hidden=drawer!=='party'
- $('drawerName').textContent=drawer==='log'?'Field notes':'Party'
+ $('drawerName').textContent='Party'
  $('camp').hidden=!atCamp
  $('squad').classList.toggle('active',!!world.invite)
  $('ranger').textContent=p.username
@@ -62,9 +62,9 @@ function paint(){
  $('mode').textContent=p.username
  $('summary').innerHTML='<div class=row>Power <b>'+s.pow+'</b>Dex <b>'+s.dex+'</b>Armor <b>'+s.arm+'</b></div><p>'+p.h+' / '+s.hp+' HP　 ·　'+p.m+' / '+s.wis+' MP</p>'
  $('location').style.setProperty('--tier',regions[d][4])
- if(wide)$('legend').innerHTML='<b>◈ You · '+G.label(p.k)+'</b>'+regions.map(([n,color],i)=>'<span><i style="background:'+color+'"></i>'+(i?'T'+i:'Safe')+' '+n+'</span>').join('')
+ if(wide)$('legend').innerHTML='<b>◈ You · '+G.label(p.k)+'</b>'+regions.map(([n,color],i)=>'<span><i style="background:'+color+'"></i>'+(i===1?'PvP off':i?'T'+i:'Camp')+' '+n+'</span>').join('')
  $('zone').textContent=wide?'World map · 25 × 25':battle?(playing?'In combat':'Watching') :['Greenreach','Foxglove Woods','Mossbank','The Hollow','World Core'][d]
- $('coord').textContent=G.label(p.k)+' · '+(d?'Tier '+['','I','II','III','IV'][d]:'Safe zone')
+ $('coord').textContent=G.label(p.k)+' · '+(d?'Tier '+['','I','II','III','IV'][d]:'Camp')+(d===1?' · PvP off':'')
  $('stats').innerHTML='<div class=row><b>HP</b>'+p.h+' / '+s.hp+'</div><progress value='+p.h+' max='+s.hp+'></progress><div class=row>Mana · +'+s.wis/10+' per turn<span>'+p.m+' / '+s.wis+'</span></div><progress id=mana value='+p.m+' max='+s.wis+'></progress><div class=row><span>Power '+s.pow+'</span><span>Dex '+s.dex+'</span><span>Armor '+s.arm+'</span></div>'
  if(p.stun)$('stats').innerHTML+='<b>Stunned · 1 move</b>'
  let choices=playing?G.enemies(f,p.id).map((id,index)=>{
@@ -80,31 +80,28 @@ function paint(){
  else if(playing)actions=btn('hit',target,'Punch · 2 MP')+(p.eq[0]===0?btn('skill',target,'Slash · 5 MP'):'')+btn('parry',target,'Parry · risk '+p.m+' MP')+(leader?btn('run',0,'Run · 10 MP · '+Math.round(G.runOdds(world,p))+'%'):'')+actions
  else if(f)actions=btn('watch',0,watching?'Back to tile':'Watch fight')
  else {
-  if(d&&leader)actions=nearby.map(o=>btn('fight',o.id,'Fight '+name(o.id))).join('')+actions
+  if(G.pvp(p.k)&&leader)actions=nearby.map(o=>btn('fight',o.id,'Fight '+name(o.id))).join('')+actions
   if(t.loot.length)actions=btn('loot',0,'Loot')+actions
   if(leader&&G.gates.includes(p.k))actions=btn('bank',0,team.length>1?'Extract party':'Extract')+actions
  }
  $('actions').innerHTML=actions
  if(p.h&&p.stun)$('actions').innerHTML=''
- $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Your vault is safe.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Select an adjacent tile or use the arrow keys.'
- $('tabs').innerHTML=['Bag','Gear','Vault'].map((n,i)=>btn('tab',i,n+' '+[p.bag.length+'/20',p.eq.filter(x=>x!==null).length+'/12',p.vault.length+'/100'][i],tab===n?'active':'')).join('')
- const item=(n,i,action)=>'<div class=item><span class=emblem>'+['⚔','◈','♜','▣','Π','✦','➤','●','◆','✹','☾','◉'][n]+'</span><div><b>'+G.items[n][0]+'</b><br><small>'+G.items[n][2]+'</small></div>'+btn(action,i,{off:'Remove',take:'Take',equip:'Equip'}[action])+(action==='equip'&&atCamp?btn('store',i,'Store'):'')+'</div>'
- const empty=(title,help)=>'<div class=empty><strong>'+title+'</strong><p>'+help+'</p></div>'
- $('panel').innerHTML=tab==='Gear'?p.eq.map((n,i)=>n===null?'<div class=slot>'+G.slots[i]+' · Empty</div>':item(n,i,'off')).join(''):tab==='Bag'?p.bag.map((n,i)=>item(n,i,'equip')).join('')||empty('Your bag is empty','Take an item from your vault or collect loot in the field.'):!atCamp?empty('Vault locked','Return to base camp to access stored items.'):p.vault.map((n,i)=>item(n,i,'take')).join('')||empty('Your vault is empty','Deploy with your starting gear. Extract at a gold gate or store items here to keep them safe.')
+ $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Return to camp to start again.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Select an adjacent tile or use the arrow keys.'
+ renderSlots()
+
  pixelLabel($('title'),$('title').textContent)
- $('log').textContent=p.log.join('\n')
- $('recent').textContent=p.log.join('\n')
+
  $('members').textContent=team.map(id=>name(id)+'  ·  '+world.players[id].h+' HP').join('\n')
 }
-function send(a,i){
+function send(a,i,extra={}){
  if(!p)return
  if(a==='invite')$('notice').textContent='Inviting Ranger '+Math.abs(i)+'…'
  if(a==='watch'){watching=!watching;return paint()}
- if(a==='tab'){tab=['Bag','Gear','Vault'][i];return paint()}
+
  if(a==='target'){target=i;return paint()}
- if(p.h&&p.stun&&!['equip','off','take','store'].includes(a))return
+ if(p.h&&p.stun&&!['equip','off','take','store','transfer'].includes(a))return
  if(['fight','move','hit','skill','parry','run','loot','bank'].includes(a)&&!G.allowed(world,p,a,i))return
- if(ready&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({a,i,turn:world.turn,round:battle?.round??0}))
+ if(ready&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({...extra,a,i,turn:world.turn,round:battle?.round??0}))
 }
 document.onclick=e=>{let {a,i}=e.target.dataset;if(a)send(a,Number(i))}
 $('atlas').onclick=()=>{if(p?.h&&!battle&&!preparing){drawer='';wide=!wide;paint()}}
@@ -147,7 +144,7 @@ function disconnect(){
 function lobby(message='',retry=false){
  disconnect()
  $('picker').hidden=$('claimBox').hidden=true
- p=world=target=null;tab='Bag';preparing=lastCamp=false;drawer=''
+ p=world=target=null;preparing=lastCamp=false;drawer=''
  wide=watching=false;battle=null;$('atlas').hidden=true
  board.hidden=true
  $('connect').hidden=false
@@ -379,3 +376,112 @@ async function poll(){
 poll();setInterval(poll,10000)
 
 window.addEventListener('resize',()=>{if(p&&!board.hidden)draw(world,p,wide,battle,preparing)})
+
+let page=0,selected=null,slotKey='',drag=null
+const panel=$('panel')
+const positions={bag:[],vault:[]}
+const labelItem=n=>G.items[n][0]+' · '+G.items[n][2]
+function renderSlots(){
+ const open=!$('inventory').hidden
+ const key=JSON.stringify([open,preparing,page,p.id,p.eq,p.bag,preparing?p.vault:null])
+ if(key===slotKey)return
+ slotKey=key
+ selected=null
+ panel.replaceChildren()
+ if(!open)return
+ $('hint').textContent='Drag an item or tap it, then choose a slot.'
+ for(const kind of preparing?['eq','bag','vault']:['eq','bag']){
+  const data=p[kind],limit={eq:12,bag:20,vault:100}[kind]
+  const pos=positions[kind]
+  if(pos){
+   pos.length=Math.min(pos.length,data.length)
+   for(let n=0;pos.length<data.length;n++)if(!pos.includes(n))pos.push(n)
+  }
+  const section=document.createElement('section')
+  section.className=kind
+  const title=document.createElement('div')
+  title.className='slotTitle'
+  title.textContent=({eq:'Gear',bag:'Bag',vault:'Vault'})[kind]+'  '+data.filter(n=>n!=null).length+'/'+limit
+  section.append(title)
+  if(kind==='vault'){
+   for(const delta of [-1,1]){
+    const b=document.createElement('button')
+    b.textContent=delta<0?'‹': '›'
+    b.ariaLabel=delta<0?'Previous vault page':'Next vault page'
+    b.disabled=page+delta<0||page+delta>4
+    b.onclick=()=>{page+=delta;renderSlots()}
+    title.append(b)
+    if(delta<0)title.append(' '+(page+1)+'/5 ')
+   }
+  }
+  const grid=document.createElement('div')
+  grid.className='cells'
+  for(let k=0;k<Math.min(limit,20);k++){
+   const spot=k+(kind==='vault'?20*page:0)
+   const index=pos?pos.indexOf(spot):spot
+   const i=index<0?data.length:index,n=data[i]??null
+   const b=document.createElement('button')
+   b.className='cell'
+   b.slotData={kind,i,n,spot}
+   const name=kind==='eq'?G.slots[i]:kind+' '+(spot+1)
+   b.title=b.ariaLabel=name+' · '+(n==null?'Empty':labelItem(n))
+   if(n!=null){
+    const icon=document.createElement('canvas')
+    icon.width=icon.height=12
+    drawItem(icon.getContext('2d'),n)
+    b.append(icon)
+    b.draggable=true
+   }else if(kind==='eq')b.textContent=name
+   grid.append(b)
+  }
+  section.append(grid)
+  panel.append(section)
+ }
+}
+function pick(b){
+ selected?.classList.remove('picked')
+ selected=b
+ b?.classList.add('picked')
+ $('hint').textContent=b?labelItem(b.slotData.n):'Drag an item or tap it, then choose a slot.'
+}
+function place(b){
+ if(!selected||b===selected)return pick(null)
+ const {kind:from,i,n:item}=selected.slotData,{kind:to,i:j,n:other,spot}=b.slotData
+ const msg={from,i,to,j,item,other}
+ pick(null)
+ if(!ready||socket?.readyState!==WebSocket.OPEN)return
+ if(!G.transfer({...p,eq:p.eq.slice(),bag:p.bag.slice(),vault:p.vault?.slice()},msg)){
+  $('hint').textContent='That item does not fit this slot.'
+  return
+ }
+ if(from===to&&positions[from]&&other==null){
+  positions[from][i]=spot
+  slotKey=''
+  return renderSlots()
+ }
+ if(other==null){
+  positions[from]?.splice(i,1)
+  positions[to]?.push(spot)
+ }
+ send('transfer',i,msg)
+}
+panel.onclick=e=>{
+ const b=e.target.closest('.cell')
+ if(!b)return
+ if(selected)place(b)
+ else if(b.slotData.n!=null)pick(b)
+}
+panel.ondragstart=e=>{
+ drag=e.target.closest('.cell')
+ if(!drag||drag.slotData.n==null)return e.preventDefault()
+ pick(drag)
+ e.dataTransfer.setData('text/plain',drag.title)
+}
+panel.ondragover=e=>{if(drag)e.preventDefault()}
+panel.ondrop=e=>{
+ e.preventDefault()
+ const b=e.target.closest('.cell')
+ if(drag&&b)place(b)
+ drag=null
+}
+panel.ondragend=()=>{drag=null}

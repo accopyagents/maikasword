@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>maisword · Greenreach</title>
-<link rel=stylesheet href=style.css?v=7><canvas id=sky width=384 height=224 aria-hidden=true></canvas>
+<link rel=stylesheet href=style.css?v=8><canvas id=sky width=384 height=224 aria-hidden=true></canvas>
 <header><img src=logo.png alt=maisword class=brand><span id=mode></span><span id=clock></span>
 <div id=account><button id=atlas hidden>Map · M</button><button id=full title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶</button>
 <div id=presence role=status><i></i><span id=population>— online</span></div><button id=logout hidden>Sign out</button></div></header>
@@ -26,20 +26,18 @@
 <div class=rail id=leftRail><div id=location><small id=coord></small><h2 id=zone></h2></div>
 <div id=hud><small>Ranger</small><div id=stats></div></div>
 <nav id=dock aria-label="Ranger menu">
-<button id=pack>▤ Bag</button><button id=squad>♟ Party <span id=count></span></button><button id=journal>✎ Log</button><button id=camp>▣ Vault</button>
+<button id=pack>▤ Bag</button><button id=squad>♟ Party <span id=count></span></button><button id=camp>⌂ Prep</button>
 </nav>
 <section class=info id=roster><small>Party</small><div id=members></div></section>
-<section class=info id=guide><small>Field guide</small><div>◆　Extraction gate</div><div>⌂　Base camp</div><div>◈　Your atlas position</div><div>WASD　Move one tile</div></section>
 </div>
 <div class=rail id=rightRail>
 <section id=command><div class=row><h2 id=title></h2><small id=phase></small></div>
 <div id=targets></div><div id=actions></div><div id=queued></div></section>
-<section class=info id=notes><small>Field notes</small><div id=recent></div></section>
 <div id=claimBox hidden><button id=claim>Claim guest account with Google</button><div id=expiry>Guest progress expires after 3 minutes offline.</div></div>
 </div>
 <section id=drawer hidden aria-label="Ranger details">
 <div class=row><h2 id=drawerName></h2><button id=closePanel aria-label="Close panel">×</button></div>
-<div id=party></div><div id=log></div>
+<div id=party></div>
 </section>
 <section id=inventory hidden>
 <div id=profile><small>Greenreach  /  Base camp</small>
@@ -49,7 +47,7 @@
 </div>
 <div id=storage>
 <div class=row><h2 id=storageTitle>Inventory</h2><button id=closeBag aria-label="Close inventory">×</button></div>
-<div id=tabs></div><div id=panel></div>
+<div id=hint role=status></div><div id=panel></div>
 </div></section>
 </main>
-<script src=game.js?v=7></script><script src=map.js?v=7></script><script src=ui.js?v=7></script></html>
+<script src=game.js?v=8></script><script src=map.js?v=8></script><script src=ui.js?v=8></script></html>
