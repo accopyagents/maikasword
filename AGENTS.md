@@ -4,7 +4,7 @@ Read [DESIGN.md](DESIGN.md) before changing gameplay and [ARCHITECTURE.md](ARCHI
 
 ## Current handoff
 
-The immediate goal is a standalone Cloudflare Workers Static Assets deployment of the existing solo game. Read the release status in [README.md](README.md) first. Leave multiplayer and new features for later. The owner prefers short updates. The original art reference is private and described in DESIGN.md.
+Keep the solo static assets and online Worker working together. Read README.md and run both test suites before release. The owner prefers short updates. The original art reference is private and described in DESIGN.md.
 
 ## Gameplay priorities
 

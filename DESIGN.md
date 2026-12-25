@@ -111,7 +111,7 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 - Test extraction through public portals that take three interruptible ticks. Keep extracted gear at full power. Try gear-based spawn regions and protected outskirts to prevent veteran spawn camping. Consider bounties for hunting weaker players.
 - Test common through mythic rarities. Item destruction on death and durability remain undecided.
 - Prototype reusable 32×32 terrain and character sprites, 64×64 bosses and 24×24 icons. Generate art drafts during development, clean up the pixels and palette by hand, then assemble the world procedurally.
-- The proposed online stack and its validation plan live in [ARCHITECTURE.md](ARCHITECTURE.md).
+- The online stack and its validation plan live in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Prototype scope
 
@@ -121,4 +121,4 @@ The earlier private preview may lag behind GitHub. The current build uses two ha
 
 Camp allows direct deposits, so extraction is optional in the prototype. Playtest whether to restrict deposits to gates before introducing a persistent economy.
 
- The Node server supports a shared world over HTTP polling for local tests. Neither mode is a production service. See README.md for setup and limitations.
+ The Node server supports a shared world over HTTP polling for local tests. The deployed Worker uses authenticated WebSockets for shared play. See README.md for setup and limitations.

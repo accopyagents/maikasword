@@ -1,11 +1,11 @@
 {
   "name": "maikasword",
+  "main": "worker.ts",
   "compatibility_date": "2025-04-01",
   "workers_dev": true,
-  "assets": {
-    "directory": "./dist"
-  },
-  "build": {
-    "command": "node test.js"
-  }
+  "keep_vars": true,
+  "assets": { "directory": "./dist", "run_worker_first": ["/world"] },
+  "durable_objects": { "bindings": [{ "name": "WORLD", "class_name": "Greenreach" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Greenreach"] }],
+  "build": { "command": "node test.js && node online.test.mjs" }
 }
