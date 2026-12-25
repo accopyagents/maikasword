@@ -84,6 +84,7 @@ function lobby(message='',retry=false){
  $('feedback').textContent=message
  $('retry').hidden=!retry
  $('credentials').hidden=!!session
+ $('welcome').textContent=session?'Entering Greenreach':'Join the shared world'
  $('logout').hidden=!session
  $('password').value=''
  if(!session)$('google').focus()
@@ -100,6 +101,8 @@ function toSolo(){
 function configureForm(signup){
  registering=signup
  $('welcome').textContent=signup?'Create your account':'Join the shared world'
+ $('email').type=signup?'email':'text'
+ document.querySelector('label[for=email]').textContent=signup?'Email address':'Guest username or email'
  $('password').autocomplete=signup?'new-password':'current-password'
  $('password').minLength=signup?8:1
  $('password').placeholder=signup?'At least 8 characters':''
@@ -218,7 +221,7 @@ $('retry').onclick=$('join').onclick=joinWorld
 $('leave').onclick=toSolo
 $('logout').onclick=async()=>{
  const token=session?.token
- forget();lobby()
+ forget();configureForm(false);$('email').value='';$('returning').open=false;lobby()
  try{if(token)await auth('logout?scope=local',{},token)}
  catch{$('notice').textContent='Signed out of this tab. The server could not confirm sign-out.'}
 }
@@ -274,7 +277,7 @@ else{
   lobby(callback.has('error')?'The confirmation link may have expired.':'Email link received. Sign in to play.')
  }else{
   try{session=JSON.parse(sessionStorage.getItem(authKey))}catch{forget()}
-  if(session&&sessionStorage.getItem(playingKey))joinWorld()
+  if(session)joinWorld()
   else lobby()
  }
 }
