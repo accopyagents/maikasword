@@ -24,6 +24,10 @@ Each armor item needs an independent layer for every facing and animation frame.
 
 Use confirmed equipment for local and remote sprites, portraits and inspection views. Portraits show only the pieces in frame. Bag and vault contents never change appearance. Mark previews clearly. Removing one piece restores only its region. Rebuild from current gear after reconnect or death. Test mixed sets, bare head with armor, helmet alone and full removal.
 
+## Tileset polish
+
+Break up repeating grass with small clusters of blades and occasional stones. Feather dirt paths into grass with stepped pixel edges. Match shoreline corners across adjacent tiles and use a thin band of pale foam against cyan water. Keep tile centers low contrast so sprites and loot remain easy to spot. Review a full 9 × 9 patch at gameplay scale for seams and obvious repeats.
+
 ## World and creatures
 
 - Use crisp square pixels, stepped shading, upper-left highlights and cool contact shadows. Snap to the pixel grid and scale sprites by whole numbers with nearest-neighbor sampling.
