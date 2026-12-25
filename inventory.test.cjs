@@ -25,14 +25,18 @@ const sent=[]
 socket.send=msg=>sent.push(JSON.parse(msg))
 const right={key:'ArrowRight',preventDefault(){}}
 document.onkeydown(right);document.onkeyup(right);assert(!held&&!walking)
+document.onkeydown(right);document.onkeyup(right)
+assert(!p.q&&!held&&!walking)
+assert.equal(sent[1].a,'cancelMove');assert.equal(sent[1].i,38)
+sent.length=0
 document.onkeydown(right);held.timer();document.onkeyup(right)
 assert.equal(p.walkTo,38)
-world.turn++;p.k=38
+world.turn++;p.k=38;p.q=null
 advanceWalk();advanceWalk()
-assert.equal(sent.length,3);assert.equal(sent[2].i,39)
+assert.equal(sent.length,2);assert.equal(sent[1].i,39)
 document.onkeydown(right);document.onkeyup(right)
-assert(!walking&&!held);assert.equal(sent.length,4);assert.equal(sent[3].a,'wait')
-world.turn++;advanceWalk();assert.equal(sent.length,4)
+assert(!walking&&!held);assert.equal(sent.length,3);assert.equal(sent[2].a,'cancelMove')
+world.turn++;advanceWalk();assert.equal(sent.length,3)
 const map=$('map')
 map.width=map.height=378
 map.getBoundingClientRect=()=>({width:378,height:378,left:0,top:0})
@@ -41,7 +45,11 @@ const pointer={target:map,button:0,isPrimary:true,pointerId:12,clientX:231,clien
 map.onpointerdown(pointer);held.timer();map.onpointerup(pointer)
 assert.equal(p.walkTo,39)
 map.onpointerdown(pointer);map.onpointerup(pointer)
-assert(!walking&&!held);assert.equal(sent.at(-1).a,'wait')
+assert(!walking&&!held);assert.equal(sent.at(-1).a,'cancelMove')
+map.onpointerdown(pointer);map.onpointerup(pointer)
+assert.equal(p.q.i,39)
+map.onpointerdown(pointer);map.onpointerup(pointer)
+assert(!held&&!p.q);assert.equal(sent.at(-1).a,'cancelMove')
 for(const n of [5,4,3,2,1]){
  deadline=Date.now()+n*1000-50
  updateClock()

@@ -30,16 +30,19 @@ function stopWalking(){
 function direction(k,source){
  if(!G.near(p.k,k))return
  const [x,y]=G.coords[p.k],[u,v]=G.coords[k],dx=u-x,dy=v-y
- if(walking?.dx===dx&&walking.dy===dy){
+ if((walking?.dx===dx&&walking.dy===dy)||(p.q?.a==='move'&&p.q.i===k)){
   stopWalking()
   p.q=null
-  send('wait',0)
+  send('cancelMove',k)
   paint()
   return
  }
  if(!G.allowed(world,p,'move',k)||p.stun||!p.h)return
  stopWalking()
+ // Remember the destination immediately so a second tap can cancel before the server echo.
+ p.q={a:'move',i:k}
  send('move',k)
+ paint()
  if(world.fights?.[p.k])return
  const started=world.turn
  held={source,timer:setTimeout(()=>{
@@ -164,7 +167,7 @@ function paint(){
  }
  $('actions').innerHTML=actions
  if(p.h&&p.stun)$('actions').innerHTML=''
- $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Return to camp to start again.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Tap to step · Hold a tile or direction key to walk.'
+ $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Return to camp to start again.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Tap to step · Hold to walk · Tap again to cancel.'
  $('queued').classList.toggle('walking',!!walking)
  if(walking)$('queued').textContent='Auto-walk '+(walking.dx===1?'→':walking.dx===-1?'←':walking.dy===1?'↓':'↑')+' · Tap again to stop'
  if(p.q?.a==='loot'){
@@ -185,7 +188,7 @@ function send(a,i,extra={}){
  if(a==='watch'){watching=!watching;return paint()}
 
  if(a==='target'){target=i;return paint()}
- if(p.h&&p.stun&&!['equip','off','take','store','transfer'].includes(a))return
+ if(p.h&&p.stun&&!['cancelMove','equip','off','take','store','transfer'].includes(a))return
  if(['fight','move','hit','skill','parry','run','loot','bank'].includes(a)&&!G.allowed(world,p,a,i))return
  if(ready&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({...extra,a,i,turn:world.turn,round:battle?.round??0}))
 }

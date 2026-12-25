@@ -80,6 +80,11 @@ export function act(r,uid,msg) {
     return true
   }
   if (!p.h) return false
+  if(a==='cancelMove'){
+    if(p.q?.a!=='move'||p.q.i!==i)return false
+    p.q=null
+    return true
+  }
   if(a==='transfer'){
     if(!G.transfer(p,msg))return false
     checkpoint(r,uid)
