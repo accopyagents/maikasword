@@ -88,7 +88,7 @@ document.onkeydown=e=>{
  if(G.near(p.k,k))send('move',k)
 }
 let ready=false,socket,session,retryTimer,refreshTimer,watchdog
-let attempt=0,generation=0,registering=false
+let attempt=0,generation=0
 const board=document.querySelector('main')
 const authBase='https://mihknimofaneigopbznv.supabase.co/auth/v1/'
 const apikey='sb_publishable_BL-z5Fyq05AVd8v81G3y_w_XS6yevVx'
@@ -113,19 +113,8 @@ function lobby(message='',retry=false){
  $('retry').hidden=!retry
  $('credentials').hidden=!!session
  $('logout').hidden=!session
- $('password').value=''
+
  if(!session)$('google').focus()
-}
-function configureForm(signup){
- registering=signup
- $('email').type=signup?'email':'text'
- document.querySelector('label[for=email]').textContent=signup?'Email address':'Username or email'
- $('password').autocomplete=signup?'new-password':'current-password'
- $('password').minLength=signup?8:1
- $('password').placeholder=signup?'At least 8 characters':''
- $('submitAuth').textContent=signup?'Create account':'Sign in & play'
- $('toggleAuth').textContent=signup?'Already registered? Sign in':'Create an account'
- $('password').value=$('feedback').textContent=''
 }
 async function auth(path,body,token){
  const headers={apikey,'Content-Type':'application/json'}
@@ -150,27 +139,6 @@ function remember(data){
 }
 function forget(){
  session=null;sessionStorage.removeItem(authKey);sessionStorage.removeItem(playingKey)
-}
-$('toggleAuth').onclick=()=>configureForm(!registering)
-$('returning').onsubmit=async event=>{
- event.preventDefault()
- const current=generation
- const form={email:$('email').value.trim(),password:$('password').value}
- $('submitAuth').disabled=$('toggleAuth').disabled=true
- $('feedback').textContent=registering?'Creating your account…':'Signing in…'
- try{
-  if(/@guest\.maikasword\.invalid$/i.test(form.email))throw Object.assign(new Error('Guest login is unavailable.'),{status:400})
-  const data=!registering&&!form.email.includes('@')?await accountRequest({username:form.email,password:form.password}):await auth(registering?'signup':'token?grant_type=password',form)
-  if(current!==generation)return
-  if(registering&&!data.access_token){
-   configureForm(false)
-   $('feedback').textContent='Check your inbox for a confirmation link, then sign in here.'
-   return
-  }
-  remember(data);configureForm(false);joinWorld()
- }catch(error){
-  if(current===generation)$('feedback').textContent=error.status?error.message:'Could not reach sign-in. Check your connection.'
- }finally{$('submitAuth').disabled=$('toggleAuth').disabled=false}
 }
 function joinWorld(){
  attempt=0
@@ -256,23 +224,15 @@ async function connectWorld(){
  refreshTimer=setTimeout(connectWorld,Math.max(1000,session.until-Date.now()-55000))
 }
 $('retry').onclick=joinWorld
-function loginTab(form){
- $('primary').hidden=form
- $('returning').hidden=!form
- $('switchLogin').textContent=form?'Back to Google or guest':'Sign in with username or email'
- configureForm(false)
- if(form)$('email').focus()
-}
-$('switchLogin').onclick=()=>loginTab($('returning').hidden)
 $('logout').onclick=async()=>{
  const token=session?.token
- forget();configureForm(false);$('email').value='';chosenName=claimMessage=claimSession=null;sessionStorage.removeItem('maisword.claim');loginTab(false);lobby()
+ forget();chosenName=claimMessage=claimSession=null;sessionStorage.removeItem('maisword.claim');lobby()
  try{if(token)await auth('logout?scope=local',{},token)}
  catch{$('notice').textContent='Signed out of this tab. The server could not confirm sign-out.'}
 }
 async function accountRequest(body){
  const r=await fetch(authBase.replace('/auth/v1/','/functions/v1/maika-guest'),{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)})
- if(!r.ok)throw Object.assign(Error(r.status===429?'Try again later.':body.username?'Check your username and password.':'Guest creation unavailable.'),{status:r.status})
+ if(!r.ok)throw Object.assign(Error(r.status===429?'Try again later.':'Guest creation unavailable.'),{status:r.status})
  return r.json()
 }
 $('guest').onclick=async()=>{
@@ -316,7 +276,7 @@ if(oauthCode&&sessionStorage.maikaVerifier){
 }
 else{
  const callback=new URLSearchParams(location.hash.slice(1))
- // Never adopt a bearer token from a link. Require a password on this device.
+ // Never adopt a bearer token from a link. Only use the PKCE callback above.
  if(callback.has('access_token')||callback.has('error')){
   history.replaceState(null,'',location.pathname)
   if(sessionStorage.getItem('maisword.claim'))restoreGuest()

@@ -11,14 +11,7 @@
 <button id=google type=button><svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ea4335" d="M1 6V4h2V2h2V1h6v1h2v1h1v1h-1v1h-2V4H6v1H5v1H4v1H1z"/><path fill="#fbbc05" d="M1 6h3v4H1z"/><path fill="#34a853" d="M1 10h3v1h1v1h1v1h5v-1h2v2h-2v1H5v-1H3v-2H1z"/><path fill="#4285f4" d="M8 7h7v5h-1v1h-2v-1h-1v-1h1v-1H8z"/></svg>Continue with Google</button>
 <button id=guest class=gold type=button>Generate guest account</button>
 </div>
-<form id=returning hidden>
-<label for=email>Username or email</label>
-<input id=email name=email type=text autocomplete=username autocapitalize=none spellcheck=false required maxlength=254>
-<label for=password>Password</label>
-<input id=password name=password type=password autocomplete=current-password required maxlength=256>
-<button type=submit id=submitAuth class=gold>Sign in &amp; play</button>
-<button type=button id=toggleAuth class=quiet>Create an account</button>
-</form><button id=switchLogin aria-controls=returning>Sign in with username or email</button></div>
+</div>
 <form id=picker hidden><label for=handle>Choose your username</label>
 <input required id=handle minlength=3 maxlength=16 pattern="[A-Za-z][A-Za-z0-9_]{2,15}" title="Start with a letter. Use 3–16 letters, numbers or underscores." autocomplete=off>
 <button type=button id=generate>Generate username</button><button class=gold>Enter world</button></form><p id=feedback role=status></p>
