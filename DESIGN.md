@@ -26,7 +26,7 @@ Invite nearby players on the same tile. A party has up to four players and trave
 
 Only one fight can occupy a tile. Lock both sides when it starts, with up to four players per side or up to four mobs against a party. Later arrivals can watch or leave. They cannot attack, loot, join either side or change the roster during combat. The lock ends on defeat, successful escape or loss of an entire side.
 
-Travel resolves every five seconds. Combat replaces the map with a side-on battlefield and has a ten-second maximum per round. Resolve immediately when every living player able to act on both sides has selected a move. Wait counts as a choice. Mobs automatically choose attacks, stunned actors skip their move and spectators never count. Each new round gets a fresh ten seconds. At timeout, resolve submitted actions with the usual Dexterity order. Early resolution never advances movement or another fight. Independent fights and world movement continue concurrently. Exploration uses a centered 9×9 camera. Map or M shows all 25×25 tiles.
+Travel resolves every five seconds. Combat replaces the map with a side-on battlefield and has a ten-second maximum per round. Resolve immediately when every living player able to act on both sides has selected a move. Wait counts as a choice. Mobs automatically choose attacks, stunned actors skip their move and neither spectators nor offline players count toward readiness. Each new round gets a fresh ten seconds. At timeout, resolve submitted actions with the usual Dexterity order. Early resolution never advances movement or another fight. Independent fights and world movement continue concurrently. Exploration uses a centered 9×9 camera. Map or M shows all 25×25 tiles.
 
 Each actor gets at most one move per applicable turn. Higher Dexterity resolves first for attacks, skills and movement. At 20 vs 5 Dexterity, the faster player can escape before a slower attack, but cannot act twice. No turn score or extra attacks. Monsters currently have 5 Dexterity. Players win ties against monsters. Player ties follow join order.
 
@@ -75,7 +75,7 @@ Start with the unarmored [default skin](STYLEGUIDE.md#player-and-equipment). Eac
 
 ## World
 
-Move between adjacent tiles every five seconds. Danger increases toward the center. The outer boundary may be square or circular. Planned NPC services include teleportation and player tracking.
+Move between adjacent tiles every five seconds. Danger increases toward the center. The safe outer ring follows the fixed square boundary. Planned NPC services include teleportation and player tracking.
 
 ### Monster generation and encounters
 
@@ -155,7 +155,7 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 
 ## Prototype scope
 
-Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 camera follows players across the 25×25 world. Five-second movement turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
+Start at base camp on E13. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 camera follows players across the 25×25 world. Five-second movement turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
 
 The earlier private preview may lag behind GitHub. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Dexterity affects order only. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Monster packs follow the generation and encounter rules above.
 

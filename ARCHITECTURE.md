@@ -1,8 +1,12 @@
 # MaikaSword architecture
 
-Cloudflare serves dist/ unchanged for solo play. The JavaScript Canvas client connects to /world by WebSocket for online play. The first frame carries a Supabase access token. worker.ts verifies it against Auth, binds a single active socket per user and enforces expiry. The publishable key is public. Keep SAVE_TOKEN in encrypted production Worker secrets only.
+Cloudflare serves the online client from dist/. The JavaScript Canvas client connects to /world by WebSocket for online play. The first frame carries a Supabase access token. worker.ts verifies it against Auth, binds a single active socket per user and enforces expiry. The publishable key is public. Keep SAVE_TOKEN in encrypted production Worker secrets only.
 
-Greenreach is a single SQLite-backed Durable Object, limited to 48 sockets including pending connections. room.mjs shares dist/game.js with solo mode. The server queues one intent per ranger for the current five-second turn. A departing ranger resolves one final turn. Reconnecting before resolution retains the seat. Camp storage and equipment changes are immediate. Snapshots mask other inventories and loot contents.
+Greenreach is a single SQLite-backed Durable Object, limited to 48 sockets including pending connections. room.mjs uses dist/game.js for simulation. The Worker schedules five-second world ticks independently of combat deadlines. Resolve a battle when all eligible players have acted or ten seconds elapse. Reject stale round submissions. An early resolution advances only that encounter.
+
+On the final socket disconnect, clear the queued action and mark the character idle immediately. Keep the character on the tile as a vulnerable target. Remove them from party travel and readiness checks. Preserve the original deadline across repeated close events. A valid reconnect before death clears idle status. At five minutes offline, apply death once, drop carried gear, preserve registered vault contents and release the seat. Guest identity cleanup at three minutes leaves the idle body in the world until death. See [core rules](AGENTS.md#core-game-rules).
+
+ Camp storage and equipment changes are immediate. Snapshots mask other inventories and loot contents.
 
 The world and outstanding saves commit together to Durable Object storage. A retry queue projects the latest character state into Supabase. PostgreSQL rejects older revisions, and updates character, vault and progression in one transaction. Pending saves take precedence on reconnect. Keep one world until ownership transfers between worlds are implemented. Do not independently edit player balances or reset the Durable Object while writes are pending.
 
