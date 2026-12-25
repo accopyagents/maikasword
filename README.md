@@ -1,6 +1,10 @@
 # MaikaSword
 
-[Play the private solo preview](https://maikasword-meadow.leisurelyorbit17.chatgpt.site)
+## Release status
+
+The solo game is ready for Vercel. No Vercel production URL has been verified yet. The earlier private ChatGPT preview is separate. The owner wants standalone hosting, with no additional gameplay changes in this milestone.
+
+Check for an existing Vercel project before importing `accopyagents/maikasword` from GitHub. Use the repository root and branch `main`. The checked-in `vercel.json` runs `node test.js` and publishes `dist/`. Account access is required. Verify movement, combat and reload on the production URL, then record that URL here. Saves are local to the browser and site origin.
 
 | Start here | Purpose |
 | --- | --- |
