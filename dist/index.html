@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>maisword · Greenreach</title>
-<link rel=stylesheet href=style.css><canvas id=sky width=384 height=224 aria-hidden=true></canvas>
+<link rel=stylesheet href=style.css?v=4><canvas id=sky width=384 height=224 aria-hidden=true></canvas>
 <header><img src=logo.png alt=maisword class=brand><span id=mode></span><span id=clock></span>
 <div id=account><button id=atlas hidden>Map · M</button><button id=full title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶</button>
 <div id=presence role=status><i></i><span id=population>— online</span></div><button id=logout hidden>Sign out</button></div></header>
@@ -18,15 +18,32 @@
 <button id=retry hidden>Try again</button>
 </section>
 <main hidden>
-<section class=field>
-<div class=row><h2 id=zone></h2><small id=coord></small></div>
-<div id=stage><canvas width=378 height=378 id=map aria-label="Move with arrow keys or WASD. M opens the world map."></canvas>
-<canvas id=arena hidden aria-label="Battlefield. Allies on left, enemies on right."></canvas></div>
-<div id=legend></div>
+<section id=stage>
+<canvas id=map aria-label="Move one tile with WASD or arrows. M opens the atlas."></canvas>
+<canvas id=arena hidden aria-label="Battlefield"></canvas>
 </section>
-<aside class=left><article><small>Your ranger</small><div id=stats></div></article>
-<article><div id=tabs></div><div id=panel></div></article>
-<article><div class=row><h2>Party</h2><small id=count></small></div><div id=party></div></article></aside>
-<aside class=right><article id=claimBox hidden><button id=claim>Claim guest account with Google</button><div id=expiry>Guest progress expires after 3 minutes offline.</div></article><article><small id=phase></small><h2 id=title></h2><div id=targets></div><div id=actions></div><div id=queued></div></article>
-<article><h2>Field notes</h2><div id=log></div></article></aside></main>
-<script src=game.js></script><script src=map.js></script><script src=ui.js></script></html>
+<div id=location><small id=coord></small><h2 id=zone></h2></div>
+<div id=legend></div>
+<div id=hud><div id=stats></div></div>
+<nav id=dock aria-label="Ranger menu">
+<button id=pack>▤ Bag</button><button id=squad>♟ Party <span id=count></span></button><button id=journal>✎ Log</button><button id=camp>▣ Vault</button>
+</nav>
+<section id=command><div class=row><h2 id=title></h2><small id=phase></small></div>
+<div id=targets></div><div id=actions></div><div id=queued></div></section>
+<section id=drawer hidden aria-label="Ranger details">
+<div class=row><h2 id=drawerName></h2><button id=closePanel aria-label="Close panel">×</button></div>
+<div id=party></div><div id=log></div>
+</section>
+<section id=inventory hidden>
+<div id=profile><small>Greenreach  /  Base camp</small>
+<h1 id=ranger></h1><canvas id=portrait width=144 height=96 aria-label="Equipped ranger"></canvas>
+<div id=summary></div>
+<button class=gold id=deploy>Deploy to Greenreach →</button>
+</div>
+<div id=storage>
+<div class=row><h2 id=storageTitle>Inventory</h2><button id=closeBag aria-label="Close inventory">×</button></div>
+<div id=tabs></div><div id=panel></div>
+</div></section>
+<div id=claimBox hidden><button id=claim>Claim guest account with Google</button><div id=expiry>Guest progress expires after 3 minutes offline.</div></div>
+</main>
+<script src=game.js></script><script src=map.js?v=4></script><script src=ui.js?v=4></script></html>

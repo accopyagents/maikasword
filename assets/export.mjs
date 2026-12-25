@@ -27,7 +27,7 @@ function sheet(file,width,height,draw){
  assert(body&&!/undefined|NaN/.test(body))
  write(file,'<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" shape-rendering="crispEdges">'+gradient+'\n'+body+'\n</svg>\n')
 }
-const helpers=map.slice(map.indexOf('function box'),map.indexOf(' if(battle){'))
+const helpers=map.slice(map.indexOf('function box'),map.indexOf(' if(portrait){'))
 const tiles=map.split('\n').filter(line=>/if\(k===36\)|if\(Game.gates.includes\(k\)\)|if\(t.loot.length\)/.test(line)).join('\n')
 const art=vm.runInNewContext(helpers+'\n'+map.slice(map.indexOf('function scenery'))+'\nfunction tile(x,y,k){const Game={gates:[20]},t={loot:k===1?[1]:[]};'+tiles+'}\n;({tree,hero,monster,spiral,scenery,tile})',{c})
 sheet('rangers.svg',294,42,()=>{
