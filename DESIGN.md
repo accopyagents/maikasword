@@ -1,4 +1,4 @@
-# MaikaSword · Master design
+# maisword · Master design
 
 A live browser RPG on a large pixel-art grid. Start fresh after death, find a weapon and combine five unpredictable accessories into a powerful build. No fixed classes or levels. PvE should be fun even when no other players are nearby.
 
@@ -52,6 +52,8 @@ Parry is a defensive reaction. It uses the whole move and arms at turn start so 
 Playtest assumptions include self-stun on a miss, canceling the incoming hit in addition to stunning the next move, and blocking only the first attacker. No Dexterity bonuses apply.
 
 ## Gear and storage
+
+Start with the unarmored [default skin](STYLEGUIDE.md#player-and-equipment). Each equipped armor piece visibly changes the corresponding body region for all players. Unequipping restores that region independently.
 
 - Armor slots cover helmet, chest, pants, gloves and boots.
 - Five flexible accessory slots drive randomized combinations.
@@ -109,6 +111,8 @@ Resolve actions in initiative order, then ongoing damage, deaths and finally the
 Display an icon, remaining turns and stack or shield value beside each affected character. Explain skipped actions and damage in the combat log. Moving or escaping retains effects. Death and successful extraction clear them.
 
 ## Art reference
+
+Follow the [visual style guide](STYLEGUIDE.md). Stun uses a golden dizzy spiral above the affected player or monster.
 
 Private reference **image.webp** (554 × 554, river and cottage, visible signature GHAMMUTZ). Use it to guide original artwork.
 
