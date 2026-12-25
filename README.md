@@ -2,9 +2,13 @@
 
 ## Release status
 
-The solo game is ready for Vercel. No Vercel production URL has been verified yet. The earlier private ChatGPT preview is separate. The owner wants standalone hosting, with no additional gameplay changes in this milestone.
+The standalone target is Cloudflare Workers Static Assets. Production URL pending verification. The earlier private preview is separate. Solo saves stay in the current browser and origin.
 
-Check for an existing Vercel project before importing `accopyagents/maikasword` from GitHub. Use the repository root and branch `main`. The checked-in `vercel.json` runs `node test.js` and publishes `dist/`. Account access is required. Verify movement, combat and reload on the production URL, then record that URL here. Saves are local to the browser and site origin.
+### Deploy from GitHub
+
+1. In [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages), create an application and connect the existing GitHub repository `accopyagents/maikasword`.
+2. Choose `main`, name the Worker `maikasword` and keep the repository root. Leave the build command empty. Use `npx wrangler deploy` for deployment. Wrangler runs `node test.js` before publishing only `dist/`.
+3. Verify the workers.dev URL with a fresh solo save. Move east, punch twice, loot and reload. Record the verified URL here. Check the connected production branch before pushing future releases.
 
 | Start here | Purpose |
 | --- | --- |

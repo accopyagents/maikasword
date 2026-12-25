@@ -1,6 +1,10 @@
 # MaikaSword technical plan
 
-## Running today
+## Standalone deployment target
+
+Use Workers Static Assets with the tracked wrangler.jsonc configuration. Each browser runs its own simulation. Static hosting scales delivery only. No multiplayer service, D1 database or paid resources are required for this milestone. The Vercel config is a fallback.
+
+## Earlier preview
 
 The [private preview](https://maikasword-meadow.leisurelyorbit17.chatgpt.site) serves static files through Cloudflare. JavaScript runs the game and saves the solo world to localStorage on that browser origin. A local file save does not transfer automatically. GitHub stores the source. The hosted preview has a separate deployment process.
 
@@ -17,7 +21,7 @@ For a solo release, test the source, publish only the contents of `dist/` as sta
 
 ## Future multiplayer option (deferred)
 
-Start with one small shared world. Keep the existing browser client and move authority to a TypeScript Cloudflare Worker with a Durable Object per world. Use WebSockets for actions and updates, and SQLite-backed storage for world state and vaults. The solo frontend can remain on Vercel independently of the future multiplayer backend.
+Start with one small shared world. Keep the existing browser client and move authority to a TypeScript Cloudflare Worker with a Durable Object per world. Use WebSockets for actions and updates, and SQLite-backed storage for world state and vaults. Keep live combat and loot ownership in the same world transaction. Consider D1 for account records and cross-world queries after profiling. Avoid separate writable copies of a vault.
 
 1. Authenticate players and bind each connection to one character. Send only visible world state and the owner's private inventory.
 2. Schedule five-second global turns while active. Queue actions by player and turn ID. Resolve each turn once and send a snapshot after reconnects.

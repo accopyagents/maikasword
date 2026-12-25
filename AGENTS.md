@@ -4,7 +4,7 @@ Read [DESIGN.md](DESIGN.md) before changing gameplay and [ARCHITECTURE.md](ARCHI
 
 ## Current handoff
 
-The immediate goal is a standalone Vercel deployment of the existing solo game. Read the release status in [README.md](README.md) first. Leave multiplayer and new features for later. The owner prefers short updates. The original art reference is private and described in DESIGN.md.
+The immediate goal is a standalone Cloudflare Workers Static Assets deployment of the existing solo game. Read the release status in [README.md](README.md) first. Leave multiplayer and new features for later. The owner prefers short updates. The original art reference is private and described in DESIGN.md.
 
 ## Gameplay priorities
 
