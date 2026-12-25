@@ -2,7 +2,7 @@ const Game=(()=>{
 const gates=[20,40,60], slots=['Hand','Offhand','Helmet','Chest','Pants','Gloves','Boots','Charm','Charm','Charm','Charm','Charm']
 const items=[
  ['Sunblade',0,'+4 power'],['Buckler',1,'+1 armor'],['Oak helm',2,'+8 HP'],['Mail',3,'+2 armor'],['Breeches',4,'+10 HP'],['Gauntlets',5,'+2 power'],['Swift boots',6,'+5 dex'],
- ['Blood pearl',7,'Heal 3 per hit'],['Twin fang',7,'+5 dex'],['Ember',7,'Double power'],['Moonwell',7,'+20 wisdom'],['Storm eye',7,'Hit all monsters']]
+ ['Blood pearl',7,'Heal 3 per hit'],['Twin fang',7,'+5 dex'],['Ember',7,'Double power'],['Moonwell',7,'+20 mana'],['Storm eye',7,'Hit all monsters']]
 // Keep the original 81 tile IDs stable for existing characters and loot.
 const size=25, coords=[], grid=Array.from({length:size},()=>[])
 for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -18,10 +18,14 @@ const label=k=>String.fromCharCode(65+coords[k][0])+(coords[k][1]+1)
 gates.push(at(18,5),at(19,18),at(5,21),at(5,4))
 function depth(k){
  const [x,y]=coords[k],r=Math.max(Math.abs(x-12),Math.abs(y-12))
- if(k===36)return 0
  return r<=1?4:r<=3?3:r<=6?2:1
 }
-const pvp=k=>depth(k)>1
+const pvp=k=>depth(k)>0
+const safe=p=>!!p?.pvpSafe&&depth(p.k)<=1
+function checkProtection(p){
+ if(p.k!==36)p.prep=false
+ if(depth(p.k)>1)p.pvpSafe=false
+}
 function near(a,b){
  if(!Number.isInteger(b)||!coords[b])return false
  const [x,y]=coords[a],[u,v]=coords[b]
@@ -42,12 +46,12 @@ function expand(w){
 }
 function world(){return expand({turn:0,players:{},tiles:[],id:0})}
 function spawn(w,id,vault=[]){
- return w.players[id]={id,k:36,h:50,m:20,eq:Array(12).fill(null),bag:[],vault,stun:0,q:null,log:['Step onto a monster marker to fight.']}
+ return w.players[id]={id,prep:true,pvpSafe:true,k:36,h:50,m:20,eq:Array(12).fill(null),bag:[],vault,stun:0,q:null,log:['Step onto a monster marker to fight.']}
 }
 function stats(p){
- let s={pow:5,dex:5,hp:50,arm:1,wis:20,heal:0,storm:false}
+ let s={pow:5,dex:5,hp:50,arm:1,mana:20,heal:0,storm:false}
  for(let i of p.eq)if(i!==null){
- let key=['pow','arm','hp','arm','hp','pow','dex','heal','dex',null,'wis'][i]
+ let key=['pow','arm','hp','arm','hp','pow','dex','heal','dex',null,'mana'][i]
  if(key)s[key]+=[4,1,8,2,10,2,5,3,5,0,20][i]
  if(i===11)s.storm=true
  }
@@ -58,7 +62,7 @@ function log(p,t){p.log=[t,...p.log].slice(0,5)}
 // Keep save arrays dense. Equipment has fixed slots, including five interchangeable charms.
 function transfer(p,{from,to,i,j,item,other}){
  const limits={bag:20,eq:12,vault:100}
- const valid=(key,n)=>typeof key==='string'&&Object.hasOwn(limits,key)&&Number.isInteger(n)&&n>=0&&n<limits[key]&&(key!=='vault'||p.k===36)
+ const valid=(key,n)=>typeof key==='string'&&Object.hasOwn(limits,key)&&Number.isInteger(n)&&n>=0&&n<limits[key]&&(key!=='vault'||p.prep&&p.k===36)
  if(!p.h||!valid(from,i)||!valid(to,j))return false
  const src=p[from],dst=p[to]
  if(item==null||src[i]!==item||(dst[j]??null)!==other)return false
@@ -68,20 +72,20 @@ function transfer(p,{from,to,i,j,item,other}){
  else src.splice(i,1)
  dst[Math.min(j,dst.length)]=item
  const s=stats(p)
- p.h=Math.min(p.h,s.hp);p.m=Math.min(p.m,s.wis)
+ p.h=Math.min(p.h,s.hp);p.m=Math.min(p.m,s.mana)
  return true
 }
 function gear(p,a,i){
  if(!Number.isInteger(i)||i<0||p.h<=0)return
- if(a==='take'&&p.k===36&&p.bag.length<20&&i<p.vault.length)p.bag.push(...p.vault.splice(i,1))
- if(a==='store'&&p.k===36&&i<p.bag.length&&p.vault.length<100)p.vault.push(...p.bag.splice(i,1))
+ if(a==='take'&&p.prep&&p.k===36&&p.bag.length<20&&i<p.vault.length)p.bag.push(...p.vault.splice(i,1))
+ if(a==='store'&&p.prep&&p.k===36&&i<p.bag.length&&p.vault.length<100)p.vault.push(...p.bag.splice(i,1))
  if(a==='equip'&&i<p.bag.length){
  let n=p.bag[i],j=items[n][1]
  if(j===7){j=p.eq.indexOf(null,7);if(j<0)j=7}
  let old=p.eq[j];p.eq[j]=n;p.bag.splice(i,1);if(old!==null)p.bag.push(old)
  }
  if(a==='off'&&i<12&&p.eq[i]!=null&&p.bag.length<20){p.bag.push(p.eq[i]);p.eq[i]=null}
- let s=stats(p);p.h=Math.min(s.hp,p.h);p.m=Math.min(s.wis,p.m)
+ let s=stats(p);p.h=Math.min(s.hp,p.h);p.m=Math.min(s.mana,p.m)
 }
 // Percentage points per extra multiple of the slower actor's Dex.
 function escapeChance(runner,enemy){
@@ -138,13 +142,14 @@ function party(w,p,a,i){
 }
 function encounters(w){
  const fights=w.fights??={}
+ for(const p of Object.values(w.players))checkProtection(p)
  const live=id=>w.players[id]?.h
  w.teams=(w.teams||[]).map(t=>t.filter(live)).filter(t=>t.length>1&&t.every(id=>w.players[id].k===w.players[t[0]].k))
  for(const [id,from] of Object.entries(w.invites||{})){
   if(!live(id)||!live(from)||w.players[id].k!==w.players[from].k)delete w.invites[id]
  }
  for(const [key,f] of Object.entries(fights)){
-  const k=Number(key),here=id=>live(id)&&w.players[id].k===k
+  const k=Number(key),here=id=>live(id)&&w.players[id].k===k&&(f.mob||!safe(w.players[id]))
   f.left=f.left.filter(here)
   f.right=f.right.filter(id=>f.mob?w.tiles[k].m.some(m=>m.id===id&&m.h):here(id))
   if(!f.mob&&!pvp(k)||!f.left.length||!f.right.length){
@@ -214,7 +219,7 @@ function allowed(w,p,a,i){
  const f=w.fights?.[p.k],t=team(w,p.id)
  if(['move','run','fight','bank'].includes(a)&&p.id!==t[0])return false
  if(!f){
-  if(a==='fight')return pvp(p.k)&&!t.includes(i)&&!!w.players[i]?.h&&w.players[i].k===p.k
+  if(a==='fight')return pvp(p.k)&&!safe(w.players[i])&&!t.includes(i)&&!!w.players[i]?.h&&w.players[i].k===p.k
   return !['hit','skill','parry','run'].includes(a)
  }
  if(a==='loot')return false
@@ -227,7 +232,13 @@ function pulse(w,now=Date.now(),roll=Math.random){
  expire(w,now)
  for(const p of Object.values(w.players)){
   if(p.h&&p.q?.a==='fight'&&allowed(w,p,'fight',p.q.i)){
-   const left=[...team(w,p.id)],right=[...team(w,p.q.i)]
+   p.pvpSafe=false
+   const eligible=id=>!safe(w.players[id])
+   const left=team(w,p.id).filter(eligible),right=team(w,p.q.i).filter(eligible)
+   // Separate protected spectators so party movement cannot pull fighters away.
+   const participants=new Set([...left,...right])
+   w.teams=(w.teams||[]).flatMap(group=>group.some(id=>participants.has(id))
+    ? [group.filter(eligible),group.filter(id=>!eligible(id))] : [group]).filter(group=>group.length>1)
    w.fights[p.k]={left,right,mob:false,due:w.turn+3}
    for(const id of left.concat(right))w.players[id].q=null
   }
@@ -283,7 +294,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
   const q=p.q&&(!w.fights||allowed(w,p,p.q.a,p.q.i))?p.q:{}, t=w.tiles[p.k]
   p.q=null
   if(!p.stun&&q.a==='parry'){
-   const foe=t.m.find(x=>x.id===q.i)||ps.find(x=>x!==p&&x.k===p.k&&pvp(p.k)&&x.id===q.i)
+   const foe=t.m.find(x=>x.id===q.i)||ps.find(x=>x!==p&&x.k===p.k&&pvp(p.k)&&!safe(x)&&x.id===q.i)
    if(foe&&p.m>0)guards.add(p)
    else log(p,'Parry needs mana and a nearby enemy.')
   }
@@ -310,7 +321,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  if(a==='move'&&near(k,i)){
  if(runOdds(w,p)!==null)log(p,'Use Run to leave combat.')
  else {
-  for(const id of team(w,p.id)){const o=w.players[id];o.prev=k;o.k=i}
+  for(const id of team(w,p.id)){const o=w.players[id];o.prev=k;o.k=i;o.prep=false;checkProtection(o)}
   enterTile(w,p.id,i,now)
  }
  }
@@ -320,7 +331,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  else if(p.m<10)log(p,'Need 10 mana.')
  else {
   p.m-=10
-  if(roll()<chance/100){const dest=p.prev??36;for(const id of team(w,p.id)){const o=w.players[id];o.prev=k;o.k=dest;log(o,'Escaped.')}}
+  if(roll()<chance/100){const dest=p.prev??36;for(const id of team(w,p.id)){const o=w.players[id];o.prev=k;o.k=dest;checkProtection(o);log(o,'Escaped.')}}
   else log(p,'Escape failed. Lost this move.')
  }
  }
@@ -343,7 +354,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  log(p,'Vault too full.')
  }
  if(a==='hit'||a==='skill'){
- let mob=t.m.find(x=>x.id===i),target=ps.find(x=>w.players[x.id]===x&&x.id===i&&x!==p&&x.k===k&&pvp(k))
+ let mob=t.m.find(x=>x.id===i),target=ps.find(x=>w.players[x.id]===x&&x.id===i&&x!==p&&x.k===k&&pvp(k)&&!safe(x))
  let cost=a==='hit'?2:5
  if(a==='skill'&&p.eq[0]!==0)continue
  if(!(mob||target)?.h){log(p,'Target unavailable.');continue}
@@ -368,9 +379,9 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  for(const p of ps){
  if(waiting.has(p.id)||!p.h||w.players[p.id]!==p)continue
  const s=stats(p)
- p.m=Math.min(s.wis,p.m+s.wis/10)
+ p.m=Math.min(s.mana,p.m+s.mana/10)
  }
 }
-return {ground,transfer,pvp,resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
+return {safe,checkProtection,ground,transfer,pvp,resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
 })()
 if(typeof module!=='undefined')module.exports=Game

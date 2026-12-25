@@ -7,7 +7,7 @@ for(const name of ['game','map','ui'])vm.runInNewContext(fs.readFileSync('dist/'
 vm.runInNewContext(`
 world=G.world();p=G.spawn(world,-1,[6,7]);p.username='Player'
 p.bag=[0,1,2];world.fights={}
-ready=true;socket={readyState:1,send(msg){assert(G.transfer(p,JSON.parse(msg)));paint()}}
+ready=true;socket={readyState:1,send(msg){if(JSON.parse(msg).a==='deploy')p.prep=false;else assert(G.transfer(p,JSON.parse(msg)));paint()}}
 paint()
 const cell=(k,i)=>panel.children[k].children[1].children[i]
 assert.equal(panel.children.length,3)

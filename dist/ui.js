@@ -2,14 +2,13 @@ const $=id=>document.getElementById(id),G=Game
 let world,p,target,deadline=Date.now()+5000,chosenName,claimSession,claimMessage
 const btn=(a,i,label,cls='')=>'<button class="'+cls+'" data-a="'+a+'" data-i="'+i+'">'+label+'</button>'
 let clockOffset=0
-let preparing=false,drawer='',lastCamp=false
+let preparing=false,drawer=''
 function openDrawer(next){
  drawer=drawer===next?'':next
 
  if(p)paint()
 }
-$('deploy').onclick=()=>{preparing=false;drawer='';paint()}
-$('camp').onclick=()=>{if(p?.k===36&&p.h){stopWalking();send('wait',0);preparing=true;drawer='';wide=false;paint()}}
+$('deploy').onclick=()=>{send('deploy',0);p.prep=false;preparing=false;drawer='';paint()}
 $('pack').onclick=()=>openDrawer('bag')
 $('squad').onclick=()=>openDrawer('party')
 
@@ -98,10 +97,8 @@ function paint(){
  if(!f||playing)watching=false
  const wasBattle=!!battle
  battle=playing||watching?f:null
- const atCamp=p.k===36&&!!p.h
- if(atCamp&&!lastCamp){preparing=true;wide=false;drawer=''}
- if(!atCamp)preparing=false
- lastCamp=atCamp
+ preparing=!!(p.prep&&p.h&&!battle)
+ if(preparing){wide=false;drawer=''}
  if(battle&&!wasBattle||!p.h)drawer=''
  if(battle||!p.h)wide=false
  updateClock()
@@ -109,12 +106,11 @@ function paint(){
  $('inventory').hidden=!preparing&&drawer!=='bag'
  $('profile').hidden=$('deploy').hidden=!preparing
  $('closeBag').hidden=preparing
- $('storageTitle').textContent=preparing?'Camp vault':'Inventory'
+ $('storageTitle').textContent=preparing?'Prep vault':'Inventory'
  $('drawer').hidden=drawer!=='party'
 
  $('party').hidden=drawer!=='party'
  $('drawerName').textContent='Party'
- $('camp').hidden=!atCamp
  $('squad').classList.toggle('active',!!world.invite)
  $('ranger').textContent=p.username
  $('stage').hidden=preparing
@@ -124,9 +120,9 @@ function paint(){
  $('atlas').hidden=!!battle||preparing||!p.h
  $('atlas').textContent=wide?'Close map · M':'Map · M'
  $('phase').textContent=battle?playing?'Combat · 10s max':'Spectating': 'Travel · 5s'
- $('legend').textContent=battle?(playing?'Your side on the left  ·  Choose a target':'Spectating · Parties locked'):wide?'Gold frame: You · ◆ Gate · ⌂ Camp · Press M to close':'WASD / arrows to move · ◆ Gate · ⌂ Camp'
+ $('legend').textContent=battle?(playing?'Your side on the left  ·  Choose a target':'Spectating · Parties locked'):wide?'Gold frame: You · ◆ Gate · Press M to close':'WASD / arrows to move · ◆ Gate'
  const nearby=Object.values(world.players).filter(o=>o.h&&o.k===p.k&&!team.includes(o.id))
- const name=id=>id===p.id?'You':(world.players[id]?.username||'Ranger '+Math.abs(id))+(world.players[id]?.idle?' · Idle':'')
+ const name=id=>id===p.id?'You':(world.players[id]?.username||'Ranger '+Math.abs(id))+(G.safe(world.players[id])?' · PvP Safe':'')+(world.players[id]?.idle?' · Idle':'')
  $('count').textContent=team.length+' / 4'
  $('party').innerHTML=team.map((id,i)=>'<div>'+name(id)+(i?'':' · Leader')+' · '+world.players[id].h+' HP</div>').join('')+
  (!f&&team.length>1?btn('leaveParty',0,'Leave party'):'')+
@@ -138,15 +134,16 @@ function paint(){
 
  $('mode').textContent=p.username
  const lines=statRow('Power',0,s.pow)+statRow('Dex',13,s.dex)+statRow('Armor',1,s.arm)
- const mana=statRow('Mana',12,p.m+' / '+s.wis)
- $('summary').innerHTML=lines+mana+statRow('HP',14,p.h+' / '+s.hp)
+ const mana=statRow('Mana',12,p.m+' / '+s.mana)
+ $('summary').innerHTML=(G.safe(p)?'<b>🛡 PvP Safe</b>':'')+lines+mana+statRow('HP',14,p.h+' / '+s.hp)
  $('location').style.setProperty('--tier',regions[d][4])
- if(wide)$('legend').innerHTML='<b>◈ You · '+G.label(p.k)+'</b>'+regions.map(([n,color],i)=>'<span><i style="background:'+color+'"></i>'+(i===1?'PvP off':i?'T'+i:'Camp')+' '+n+'</span>').join('')
+ if(wide)$('legend').innerHTML='<b>◈ You · '+G.label(p.k)+'</b>'+regions.slice(1).map(([n,color],i)=>'<span><i style="background:'+color+'"></i>'+('T'+(i+1))+' '+n+'</span>').join('')
+ $('coord').title=G.safe(p)?'Leaving the green area or starting PvP ends spawn protection.':''
  $('zone').textContent=wide?'World map · 25 × 25':battle?(playing?'In combat':'Watching') :['Greenreach','Foxglove Woods','Mossbank','The Hollow','World Core'][d]
- $('coord').textContent=G.label(p.k)+' · '+(d?'Tier '+['','I','II','III','IV'][d]:'Camp')+(d===1?' · PvP off':'')
- $('stats').innerHTML=statRow('HP',14,p.h+' / '+s.hp)+'<progress value='+p.h+' max='+s.hp+'></progress>'+mana+'<progress id=mana value='+p.m+' max='+s.wis+'></progress>'+lines
+ $('coord').textContent=G.label(p.k)+' · '+('Tier '+['','I','II','III','IV'][d])+(G.safe(p)?' · 🛡 PvP Safe':d?' · PvP on':' · PvP off')
+ $('stats').innerHTML=statRow('HP',14,p.h+' / '+s.hp)+'<progress value='+p.h+' max='+s.hp+'></progress>'+mana+'<progress id=mana value='+p.m+' max='+s.mana+'></progress>'+lines
  for(const icon of document.querySelectorAll('[data-stat]'))drawItem(icon.getContext('2d'),Number(icon.dataset.stat))
- $('mana').title='Regenerate '+s.wis/10+' mana per turn'
+ $('mana').title='Regenerate '+s.mana/10+' mana per turn'
  if(p.stun)$('stats').innerHTML+='<b>Stunned · 1 move</b>'
  let choices=playing?G.enemies(f,p.id).map((id,index)=>{
   const o=f.mob?t.m.find(m=>m.id===id):world.players[id]
@@ -155,19 +152,19 @@ function paint(){
  if(!choices.some(x=>x[0]===target))target=choices[0]?.[0]
  draw(world,p,wide,battle,preparing)
  $('targets').innerHTML=choices.map(([i,n])=>btn('target',i,n,i===target?'active':'')).join('')
- $('title').textContent=!p.h?'You fell':choices.length?'Choose a target':f?'Fight in progress':p.k===36?'Base camp':'Explore'
+ $('title').textContent=!p.h?'You fell':choices.length?'Choose a target':f?'Fight in progress':'Explore'
  let actions=btn('wait',0,'Wait')
  if(!p.h)actions=btn('reset',0,'New run')
  else if(playing)actions=btn('hit',target,'Punch · 2 MP')+(p.eq[0]===0?btn('skill',target,'Slash · 5 MP'):'')+btn('parry',target,'Parry · risk '+p.m+' MP')+(leader?btn('run',0,'Run · 10 MP · '+Math.round(G.runOdds(world,p))+'%'):'')+actions
  else if(f)actions=btn('watch',0,watching?'Back to tile':'Watch fight')
  else {
-  if(G.pvp(p.k)&&leader)actions=nearby.map(o=>btn('fight',o.id,'Fight '+name(o.id))).join('')+actions
+  if(G.pvp(p.k)&&leader)actions=nearby.filter(o=>!G.safe(o)).map(o=>btn('fight',o.id,'Fight '+name(o.id)+(G.safe(p)?' · Lose PvP Safe':''))).join('')+actions
 
   if(leader&&G.gates.includes(p.k))actions=btn('bank',0,team.length>1?'Extract party':'Extract')+actions
  }
  $('actions').innerHTML=actions
  if(p.h&&p.stun)$('actions').innerHTML=''
- $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Return to camp to start again.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Tap to step · Hold to walk · Tap again to cancel.'
+ $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Start a new run.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Tap to step · Hold to walk · Tap again to cancel.'
  $('queued').classList.toggle('walking',!!walking)
  if(walking)$('queued').textContent='Auto-walk '+(walking.dx===1?'→':walking.dx===-1?'←':walking.dy===1?'↓':'↑')+' · Tap again to stop'
  if(p.q?.a==='loot'){
@@ -243,7 +240,7 @@ function disconnect(){
 function lobby(message='',retry=false){
  disconnect()
  $('picker').hidden=$('claimBox').hidden=true
- p=world=target=null;preparing=lastCamp=false;drawer=''
+ p=world=target=null;preparing=false;drawer=''
  wide=watching=false;battle=null;$('atlas').hidden=true
  board.hidden=true
  $('connect').hidden=false
@@ -340,9 +337,8 @@ async function connectWorld(){
   $('claimBox').hidden=!data.guest
   presence(data.online)
   sessionStorage.setItem(playingKey,'1')
-  const previous=p?.k
   world=data.world;p=world.players[data.id]
-  if(previous!==36&&p.k===36)stopWalking()
+  if(p.prep)stopWalking()
   advanceWalk()
   clockOffset=(data.serverNow??Date.now())-Date.now()
   deadline=Date.now()+data.left
@@ -441,7 +437,7 @@ function updateClock(){
  const el=$('clock')
  const ms=battle?.ends?battle.ends-clockOffset-Date.now():deadline-Date.now()+(battle?(battle.due-world.turn-1)*5000:0)
  if(preparing||battle){
-  el.textContent=preparing?'Base camp':'Combat · '+Math.max(0,ms/1000).toFixed(1)+'s'
+  el.textContent=preparing?'New run':'Combat · '+Math.max(0,ms/1000).toFixed(1)+'s'
   return
  }
  // Hold the last frame until the server acknowledges the next world turn.

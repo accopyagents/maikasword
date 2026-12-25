@@ -456,14 +456,14 @@ test('atlas renders from fixed terrain alone and field pads corners with ocean',
  assert.equal(log.filter(x=>x[0]==='#123b4b').length,56)
 })
 
-test('Woods protect players across the boundary and still allow packs',()=>{
+test('Woods protect new spawns across the boundary and still allow packs',()=>{
  for(let i=0;i<25;i++)for(const k of [G.at(i,0),G.at(i,24),G.at(0,i),G.at(24,i)])assert.equal(G.depth(k),1)
  const r=pair(37),a=player(r,A),b=player(r,B)
  G.encounters(r.world)
  assert(!r.world.fights[37])
  assert(!send(r,A,'fight',b.id))
  assert(!send(r,A,'hit',b.id))
- assert(!G.pvp(36)&&G.pvp(38))
+ assert(G.pvp(36)&&G.pvp(38))
 })
 test('slot validation, swaps and vault access',()=>{
  const r=pair(36),p=player(r,A)
@@ -531,4 +531,49 @@ test('retapping right clears just that queued step and stays stopped across turn
  assert(send(r,A,'cancelMove',38))
  tick(r,now+15000);tick(r,now+20000)
  assert.equal(p.k,37)
+})
+
+test('leaving green ends protection until a new spawn and E13 never reopens prep',()=>{
+ const r=pair(36),a=player(r,A)
+ assert(send(r,A,'deploy'))
+ for(const k of [37,38,37,36]){
+  r.world.tiles[k].next=now+60000
+  assert(send(r,A,'move',k))
+  tick(r,now)
+  assert.equal(a.k,k)
+  assert.equal(G.safe(a),r.world.turn===1)
+ }
+ assert(!view(r,A).world.players[a.id].vault)
+ const restored=createRoom()
+ join(restored,A,r.pending[A])
+ assert(!G.safe(player(restored,A)))
+ a.h=0;assert(send(r,A,'reset'));assert(G.safe(player(r,A)))
+})
+test('initiating against an exposed player removes the tag immediately even on E13',()=>{
+ const r=pair(36),w=r.world,a=player(r,A),b=player(r,B)
+ assert(!send(r,A,'fight',b.id));assert(G.safe(a))
+ b.pvpSafe=false;b.prep=false
+ assert(!send(r,B,'fight',a.id))
+ assert(send(r,A,'fight',b.id));assert(!G.safe(a))
+ assert.equal(r.pending[A].pvpSafe,false)
+ assert(send(r,A,'wait'));assert(!G.safe(a))
+ assert(send(r,B,'fight',a.id))
+ tick(r,now);assert(w.fights[36])
+})
+test('protected party members cannot be pulled into PvP',()=>{
+ const r=pair(37),w=r.world,a=player(r,A),b=player(r,B)
+ w.fights={}
+ const c=join(r,'third',{k:37,pvpSafe:true})
+ w.teams=[[c,b.id]];b.pvpSafe=false
+ assert(send(r,A,'fight',b.id))
+ tick(r,now)
+ assert.deepEqual(w.fights[37].right,[b.id])
+ assert.deepEqual(G.team(w,c),[c])
+ assert(G.safe(w.players[c]))
+})
+test('Moonwell raises Mana capacity',()=>{
+ const p=G.spawn(G.world(),1)
+ assert.equal(G.stats(p).mana,20)
+ p.eq[7]=10
+ assert.equal(G.stats(p).mana,40)
 })

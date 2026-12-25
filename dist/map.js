@@ -134,12 +134,11 @@ function tree(x,y,d){
     if(h%6===0)box(z+5+r(7),y+h,4,1,'#afe8d9')
    }
    if(v%4===0)for(let b=0;b<7;b++){const a=x+b*6;box(a,y+13,6,16,'#593633');box(a,y+14,5,13,b%2?'#c7864c':'#dcaa65');box(a,y+14,1,12,'#ffe599');for(const h of [15,25])box(a+2,y+h,2,1,'#693d2b')}
-  }else if(r(4)&&k!==36&&!Game.gates.includes(k)){
+  }else if(r(4)&&!Game.gates.includes(k)){
    const ax=x+r(10),ay=y+(v===12?0:r(12))
    box(ax,ay+16,22,5,'#162a3140');tree(ax,ay,d)
    if(r(2)&&v!==12)tree(x+19,y+17,d)
   }
-  if(k===36)sprite(x+2,y+2,['.....a.....','....aba....','...abeba...','..abebbaa..','.abebbcbba.','abbbbcbbbba','accccccccca','.deedeeied.','.deedddied.','.ddddddddd.'],{a:'#512d35',b:'#de6535',c:'#96392a',d:'#614637',e:'#fff4ba',i:'#ffb342'},3)
   if(Game.gates.includes(k))sprite(x+9,y+6,['....a....','...aba...','..abcba..','.abcecba.','abcececba','.abcecba.','..abcba..','...aba...','..aaaaa..'],{a:'#623b34',b:'#ffad32',c:'#ffffac',e:'#fffefa'},3)
 
   if(!wide&&t.m.length){

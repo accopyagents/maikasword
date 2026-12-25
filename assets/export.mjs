@@ -28,7 +28,7 @@ function sheet(file,width,height,draw){
  write(file,'<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" shape-rendering="crispEdges">'+gradient+'\n'+body+'\n</svg>\n')
 }
 const helpers=map.slice(map.indexOf('function box'),map.indexOf(' if(portrait){'))
-const tiles=map.split('\n').filter(line=>/if\(k===36\)|if\(Game.gates.includes\(k\)\)|if\(t.loot.length\)/.test(line)).join('\n')
+const tiles=map.split('\n').filter(line=>/if\(Game.gates.includes\(k\)\)|if\(t.loot.some/.test(line)).join('\n')
 const art=vm.runInNewContext(helpers+'\n'+map.slice(map.indexOf('function scenery'))+'\nfunction tile(x,y,k){const Game={gates:[20]},t={loot:k===1?[{bag:[1]}]:[]};'+tiles+'}\n;({tree,hero,monster,spiral,scenery,tile,drawItem,drawClock})',{c})
 sheet('rangers.svg',378,42,()=>{
  for(let i=0;i<9;i++){
@@ -40,8 +40,8 @@ sheet('rangers.svg',378,42,()=>{
  }
 })
 sheet('monsters.svg',168,42,()=>['Slime','Wolf','Wraith','Ogre'].forEach((name,i)=>art.monster(42*i+8,13,{name})))
-sheet('world.svg',210,42,()=>{
- art.tree(11,11);art.tile(47,7,36);art.tile(82,1,20);art.tile(112,-13,1);art.spiral(188,20)
+sheet('world.svg',168,42,()=>{
+ art.tree(11,11);art.tile(40,1,20);art.tile(70,-13,1);art.spiral(146,20)
 })
 sheet('countdown.svg',280,32,()=>{for(let i=0;i<5;i++)art.drawClock(c,5-i,i*56)})
 sheet('items.svg',180,12,()=>{for(let n=0;n<15;n++)art.drawItem(c,n,n*12)})

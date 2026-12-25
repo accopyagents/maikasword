@@ -26,7 +26,7 @@ Each row reads left to right. The first three sheets use transparent 42 × 42 ce
 
 ![World sprites](world.svg)
 
-**[World and effects](world.svg)** · Tree, camp, extraction gate, loot chest, dizzy spiral.
+**[World and effects](world.svg)** · Tree, extraction gate, loot chest, dizzy spiral.
 
 ## Interface and environment
 

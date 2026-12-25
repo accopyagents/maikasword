@@ -10,7 +10,7 @@ A live browser RPG on a large pixel-art grid. Start fresh after death, find a we
 | HP | 50 | Starting health. |
 | Dexterity | 5 | Higher Dexterity acts first. One move per turn. |
 | Armor | 1 | Subtract directly from incoming damage. A 5-point hit deals 4. |
-| Wisdom | 20 | Mana capacity. Restore 10% of capacity each turn, initially 2 mana. |
+| Mana | 20 | Mana capacity. Restore 10% of capacity each turn, initially 2 mana. |
 
 All characters use mana. Everyone starts with **Punch** (2 mana), **Run** (10 mana) and **Parry** (all current mana at risk). Weapons add abilities.
 
@@ -26,7 +26,7 @@ Invite nearby players on the same tile. A party has up to four players and trave
 
 Only one fight can occupy a tile. Lock both sides when it starts, with up to four players per side or up to four mobs against a party. Later arrivals can watch or leave. They cannot attack, loot, join either side or change the roster during combat. The lock ends on defeat, successful escape or loss of an entire side.
 
-Travel resolves every five seconds. Combat replaces the map with a side-on battlefield and has a ten-second maximum per round. Resolve immediately when every living player able to act on both sides has selected a move. Wait counts as a choice. Mobs automatically choose attacks, stunned actors skip their move and neither spectators nor offline players count toward readiness. Each new round gets a fresh ten seconds. At timeout, resolve submitted actions with the usual Dexterity order. Early resolution never advances movement or another fight. Independent fights and world movement continue concurrently. Exploration uses a centered 9×9 camera. Map or M shows the fixed 25×25 terrain, camp, extraction gates and the viewer’s position. Never show other players, monster packs, loot or fights on the atlas.
+Travel resolves every five seconds. Combat replaces the map with a side-on battlefield and has a ten-second maximum per round. Resolve immediately when every living player able to act on both sides has selected a move. Wait counts as a choice. Mobs automatically choose attacks, stunned actors skip their move and neither spectators nor offline players count toward readiness. Each new round gets a fresh ten seconds. At timeout, resolve submitted actions with the usual Dexterity order. Early resolution never advances movement or another fight. Independent fights and world movement continue concurrently. Exploration uses a centered 9×9 camera. Map or M shows the fixed 25×25 terrain, extraction gates and the viewer’s position. Never show other players, monster packs, loot or fights on the atlas.
 
 The field view contains exactly 9 × 9 cells centered on the ranger. Pad off-world cells with ocean. Use remaining space for interface panels. The server limits live snapshots to at most four tiles from the viewer on each axis, including diagonals.
 
@@ -77,11 +77,11 @@ Start with the unarmored [default skin](STYLEGUIDE.md#player-and-equipment). Eac
 
 ## World
 
-Move between adjacent tiles every five seconds. Danger increases toward the center. Foxglove Woods extends to the map edges. Mobs can appear there, but players cannot attack one another. Only base camp excludes both. Planned NPC services include teleportation and player tracking.
+Move between adjacent tiles every five seconds. Danger increases toward the center. Foxglove Woods extends to the map edges. Mobs can spawn throughout the Woods. Planned NPC services include teleportation and player tracking.
 
 ### Monster generation and encounters
 
-Greenreach has a fixed 25 × 25 layout. The 9 × 9 camera moves with the player. Terrain, tier boundaries, rivers, bridges, camp and gates stay in place. Randomize monster placement and pack size only.
+Greenreach has a fixed 25 × 25 layout. The 9 × 9 camera moves with the player. Terrain, tier boundaries, rivers, bridges and gates stay in place. Randomize monster placement and pack size only.
 
 The server places up to 12 packs when it first populates the world. Every 30 seconds of active play it rolls once for a 35% chance to place one more pack. Pick uniformly from eligible tiles. Skip the attempt if no tile qualifies. Never replay missed rolls in a burst after downtime.
 
@@ -109,7 +109,7 @@ Visit the NPC on their tile outside combat. Show the cost and outcome before con
 
 | NPC | Service | Proposed tradeoff |
 | --- | --- | --- |
-| Wizard | Travel to a waypoint visited this run. | Spend 10 mana. Channel for two global turns. Block occupied hostile destinations, camp and extraction gates. Carry all gear and effects through the jump. |
+| Wizard | Travel to a waypoint visited this run. | Spend 10 mana. Channel for two global turns. Block occupied hostile destinations and extraction gates. Carry all gear and effects through the jump. |
 | Hunter | Follow a recent opponent's trail. | Spend 5 mana for one approximate sighting. See tracking rules below. |
 | Oracle | Reveal a nearby boss or rare event for six turns. | Spend 4 mana. Show the region and event type, keeping player locations hidden. |
 | Blacksmith | Reroll one modifier on unequipped gear. | Consume a spare item of the same slot type. Preserve the item's unique ability. Preview possible rolls first. |
@@ -161,18 +161,18 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 
 ## Prototype scope
 
-Start at base camp on E13. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 camera follows players across the 25×25 world. Five-second movement turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. PvP begins at Tier II. Prep shows gear, bag and vault together. In the field, show only gear and bag. Drag or select an item and choose a compatible square to move or swap it.
+Start on E13. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 camera follows players across the 25×25 world. Five-second movement turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. Prep shows gear, bag and vault together. In the field, show only gear and bag. Drag or select an item and choose a compatible square to move or swap it.
 
 The earlier private preview may lag behind GitHub. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Dexterity affects order only. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Monster packs follow the generation and encounter rules above.
 
-Camp allows direct deposits, so extraction is optional in the prototype. Playtest whether to restrict deposits to gates before introducing a persistent economy.
+Prepare equipment before deploying. During a run, use extraction gates to bank loot.
 
  The Node server supports a shared world over HTTP polling for local tests. The deployed Worker uses authenticated WebSockets for shared play. See README.md for setup and limitations.
 
 ## Travel controls, inventory and ground loot
 
-- Tap an adjacent tile or direction key once to move one tile. Hold a direction key or adjacent tile for 400 ms to walk one tile per travel turn. A bright cyan frame marks the next step. Retap the same direction to cancel either a single pending step or continuous walking. Clear the matching move on the server. The world timer shows one large pixel-art frame per second from 5 to 1. Changing direction replaces the route. Stop at the coast, camp, combat, stun, disconnect or loss of party leadership.
+- Tap an adjacent tile or direction key once to move one tile. Hold a direction key or adjacent tile for 400 ms to walk one tile per travel turn. A bright cyan frame marks the next step. Retap the same direction to cancel either a single pending step or continuous walking. Clear the matching move on the server. The world timer shows one large pixel-art frame per second from 5 to 1. Changing direction replaces the route. Stop at the coast, combat, stun, disconnect or loss of party leadership.
 - Place each dropped item in its own ground slot with no gameplay limit per tile. Select one item as the turn’s action. Higher Dexterity wins a contested item, with join order breaking ties. A losing player gets no substitute item. A full bag leaves the item on the ground. Preserve the five-minute expiry.
 - Lock all ground loot for everyone on a tile during any battle, including spectators and later arrivals. Check the lock when queuing and resolving a pickup. Unlock only when combat ends.
-- Foxglove Woods extends to the coast. Disable PvP throughout the woods and camp. Allow mobs in the woods. PvP starts in Tier II.
+- E13 is a normal Foxglove Woods tile. New spawns receive PvP Safe. The tag ends immediately on entering Tier II or higher, or on a valid Fight attempt against an untagged player. Returning to green terrain or reconnecting never restores it. Only a new spawn after death or extraction restores protection. Untagged players can fight anywhere. Never pull protected party members into PvP. Monsters ignore the tag.
 - Show Power, Dexterity and Mana on separate rows with pixel icons. Gear and bag use square slots. Show vault slots only in prep. Omit field guide and field notes.

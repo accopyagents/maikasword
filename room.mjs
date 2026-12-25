@@ -1,6 +1,11 @@
 import G from './dist/game.js'
 
-export function expandRoom(r){ G.expand(r.world);r.world.tiles.forEach((t,k)=>{if(t.loot.some(l=>!l.ids))G.ground(r.world,k)}) }
+export function expandRoom(r){ G.expand(r.world);for(const p of Object.values(r.world.players)){
+ p.pvpSafe??=p.k===36
+ p.prep??=p.k===36&&p.prev==null
+ G.checkProtection(p)
+}
+r.world.tiles.forEach((t,k)=>{if(t.loot.some(l=>!l.ids))G.ground(r.world,k)}) }
 
 export function prepareWorld(r,now=Date.now()){
  G.expire(r.world,now)
@@ -20,6 +25,9 @@ export function join(r,uid,save={}) {
   const p=G.spawn(r.world,id)
   Object.assign(p,{revision:0,extractions:0},save,{id,q:null})
   if (!p.eq) p.eq=Array(12).fill(null)
+ if(save?.pvpSafe==null)p.pvpSafe=p.k===36&&p.prev==null
+ if(save?.prep==null)p.prep=p.k===36&&p.prev==null
+ G.checkProtection(p)
   G.encounters(r.world)
   return id
 }
@@ -80,6 +88,11 @@ export function act(r,uid,msg) {
     return true
   }
   if (!p.h) return false
+  if(a==='deploy'&&p.prep){
+    p.prep=false
+    checkpoint(r,uid)
+    return true
+  }
   if(a==='cancelMove'){
     if(p.q?.a!=='move'||p.q.i!==i)return false
     p.q=null
@@ -106,6 +119,14 @@ export function act(r,uid,msg) {
     if(!drop||p.bag.length>=20||w.fights?.[p.k])return false
     p.q={a,i:drop.id}
     return true
+  }
+  if(p.prep){
+    p.prep=false
+    checkpoint(r,uid)
+  }
+  if(a==='fight'&&G.safe(p)){
+    p.pvpSafe=false
+    checkpoint(r,uid)
   }
   p.q={a,i}
   return true
@@ -171,9 +192,9 @@ export function view(r,uid,left=5000) {
   for (const p of Object.values(w.players)) {
     if(!visible.has(p.k))continue
     players[p.id]=p.id===id ? structuredClone(p) :
-      {id:p.id,idle:!!r.world.idle?.[p.id],username:p.username,appearance:p.eq.slice(0,7),k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
+      {id:p.id,pvpSafe:G.safe(p),idle:!!r.world.idle?.[p.id],username:p.username,appearance:p.eq.slice(0,7),k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
   }
-  if(center!==36)delete players[id].vault
+  if(!w.players[id].prep||center!==36)delete players[id].vault
   // The atlas is drawn from fixed geography. Send only the local square.
   const tiles={},fights={}
   for(const k of visible){

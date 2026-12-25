@@ -8,10 +8,10 @@ Keep the online-only client and Worker in sync. Read README.md and run both test
 
 ## Core game rules
 
-- Tap an adjacent tile or direction key once to move one tile. Hold a direction key or adjacent tile for 400 ms to walk one tile per travel turn. A bright cyan frame marks the next step. Retap the same direction to cancel either a single pending step or continuous walking. Clear the matching move on the server. The world timer shows one large pixel-art frame per second from 5 to 1. Changing direction replaces the route. Stop at the coast, camp, combat, stun, disconnect or loss of party leadership.
+- Tap an adjacent tile or direction key once to move one tile. Hold a direction key or adjacent tile for 400 ms to walk one tile per travel turn. A bright cyan frame marks the next step. Retap the same direction to cancel either a single pending step or continuous walking. Clear the matching move on the server. The world timer shows one large pixel-art frame per second from 5 to 1. Changing direction replaces the route. Stop at the coast, combat, stun, disconnect or loss of party leadership.
 - Place each dropped item in its own ground slot with no gameplay limit per tile. Select one item as the turn’s action. Higher Dexterity wins a contested item, with join order breaking ties. A losing player gets no substitute item. A full bag leaves the item on the ground. Preserve the five-minute expiry.
 - Lock all ground loot for everyone on a tile during any battle, including spectators and later arrivals. Check the lock when queuing and resolving a pickup. Unlock only when combat ends.
-- Foxglove Woods extends to the coast. Disable PvP throughout the woods and camp. Allow mobs in the woods. PvP starts in Tier II.
+- E13 is a normal Foxglove Woods tile. New spawns receive PvP Safe. The tag ends immediately on entering Tier II or higher, or on a valid Fight attempt against an untagged player. Returning to green terrain or reconnecting never restores it. Only a new spawn after death or extraction restores protection. Untagged players can fight anywhere. Never pull protected party members into PvP. Monsters ignore the tag.
 - Show Power, Dexterity and Mana on separate rows with pixel icons. Gear and bag use square slots. Show vault slots only in prep. Omit field guide and field notes.
 
 - Send live tiles, players, loot and encounters only within four tiles on each axis. Keep the entire 9 × 9 square visible, padding beyond the coastline with ocean. Use remaining space for UI. The atlas shows fixed geography and the viewer’s position only.

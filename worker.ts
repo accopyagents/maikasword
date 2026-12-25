@@ -209,7 +209,7 @@ export class Greenreach {
     const battle=r.world.fights?.[player?.k]
     const accepted=submit(r,peer.uid,msg)
     if (advanced || accepted) await this.commit()
-    if (advanced || (accepted && !!battle) || (accepted && ['invite','accept','decline','leaveParty','transfer','equip','off','reset'].includes(msg.a))) this.broadcast()
+    if (advanced || (accepted && !!battle) || (accepted && ['fight','invite','accept','decline','leaveParty','transfer','equip','off','reset'].includes(msg.a))) this.broadcast()
     else this.send(ws)
   }
   async webSocketClose(ws:WebSocket,code:number){
