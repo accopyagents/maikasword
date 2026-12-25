@@ -86,7 +86,7 @@ function lobby(message='',retry=false){
  $('credentials').hidden=!!session
  $('logout').hidden=!session
  $('password').value=''
- if(!session)$('email').focus()
+ if(!session)$('google').focus()
 }
 function toSolo(){
  disconnect()
@@ -135,7 +135,7 @@ $('toggleAuth').onclick=()=>configureForm(!registering)
 $('credentials').onsubmit=async event=>{
  event.preventDefault()
  const current=generation
- const form={email:$('email').value.trim(),password:$('password').value}
+ const form={email:registering?$('email').value.trim():address($('email').value.trim()),password:$('password').value}
  $('submitAuth').disabled=$('toggleAuth').disabled=true
  $('feedback').textContent=registering?'Creating your account…':'Signing in…'
  try{
@@ -218,11 +218,53 @@ $('retry').onclick=$('join').onclick=joinWorld
 $('leave').onclick=toSolo
 $('logout').onclick=async()=>{
  const token=session?.token
- forget();toSolo()
+ forget();lobby()
  try{if(token)await auth('logout?scope=local',{},token)}
  catch{$('notice').textContent='Signed out of this tab. The server could not confirm sign-out.'}
 }
-if(online){sync();setInterval(()=>sync(),750)}
+function address(name){return /^ranger[a-f0-9]{12}$/i.test(name)?name.toLowerCase()+'@guest.maikasword.invalid':name}
+$('guest').onclick=async()=>{
+ $('credentials').hidden=$('leave').hidden=true
+ $('feedback').textContent='Creating your ranger…'
+ try{
+  const r=await fetch(authBase.replace('/auth/v1/','/functions/v1/maika-guest'),{method:'POST',headers:{apikey},signal:AbortSignal.timeout(18000)})
+  if(!r.ok)throw Error(r.status===429?'Guest limit reached. Try again in an hour.':'Guest creation unavailable. Try again later.')
+  const {username,password}=await r.json()
+  $('handle').value=username;$('secret').value=password
+  $('ticket').hidden=false;$('feedback').textContent=''
+ }catch(e){lobby(e.message)}
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('handle').value+'\n'+$('secret').value);$('copy').textContent='Copied'}
+ catch{$('feedback').textContent='Select and copy each field manually.'}
+}
+$('enter').onclick=()=>{
+ configureForm(false)
+ $('email').value=$('handle').value;$('password').value=$('secret').value
+ $('handle').value=$('secret').value=''
+ $('copy').textContent='Copy both'
+ $('ticket').hidden=true;$('credentials').hidden=$('leave').hidden=false
+ $('returning').open=true;$('credentials').requestSubmit()
+}
+fetch(authBase+'settings',{headers:{apikey}}).then(r=>r.json()).then(s=>{
+ if(s.external?.google===false){$('google').disabled=true;$('google').textContent='Google sign-in · Coming soon'}
+}).catch(()=>{})
+$('google').onclick=async()=>{
+ const verifier=crypto.randomUUID()+crypto.randomUUID()
+ sessionStorage.maikaVerifier=verifier
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))
+ const challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
+ location.assign(authBase+'authorize?'+new URLSearchParams({provider:'google',redirect_to:location.origin+'/',code_challenge:challenge,code_challenge_method:'s256'}))
+}
+const oauthCode=new URLSearchParams(location.search).get('code')
+if(oauthCode&&sessionStorage.maikaVerifier){
+ const code_verifier=sessionStorage.maikaVerifier
+ delete sessionStorage.maikaVerifier
+ history.replaceState(null,'',location.pathname)
+ lobby('Signing in with Google…')
+ $('credentials').hidden=$('leave').hidden=true
+ auth('token?grant_type=pkce',{auth_code:oauthCode,code_verifier}).then(data=>{remember(data);joinWorld()}).catch(()=>lobby('Google sign-in failed. Try again.'))
+}else if(online){sync();setInterval(()=>sync(),750)}
 else{
  const callback=new URLSearchParams(location.hash.slice(1))
  // Never adopt a bearer token from a link. Require a password on this device.
@@ -233,7 +275,7 @@ else{
  }else{
   try{session=JSON.parse(sessionStorage.getItem(authKey))}catch{forget()}
   if(session&&sessionStorage.getItem(playingKey))joinWorld()
-  else toSolo()
+  else lobby()
  }
 }
 setInterval(()=>{if(world)$('clock').textContent='Turn '+(world.turn+1)+' · '+Math.max(0,(deadline-Date.now())/1000).toFixed(1)+'s'},100)

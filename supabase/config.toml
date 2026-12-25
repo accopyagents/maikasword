@@ -1,0 +1,2 @@
+[functions.maika-guest]
+verify_jwt = false
