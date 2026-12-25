@@ -481,3 +481,36 @@ test('slot validation, swaps and vault access',()=>{
  assert(!move('vault',0,'bag',0,6,0))
  assert.deepEqual(p.vault,[6])
 })
+
+test('ground slots retain identity across contention, different targets, expiry and combat',()=>{
+ const r=pair(36),w=r.world,a=player(r,A),b=player(r,B),t=w.tiles[36]
+ b.eq[6]=6
+ t.loot=[{bag:[7,8,9,10],end:now+300000},{bag:[0],end:now+1000}]
+ const [first,second,third,fourth,last]=view(r,A).world.tiles[36].ground
+ for(const uid of [A,B])assert(send(r,uid,'loot',second.id))
+ tick(r,now)
+ assert.deepEqual(b.bag,[8]);assert.deepEqual(a.bag,[])
+ assert.deepEqual(t.loot[0].bag,[7,9,10])
+ assert(send(r,A,'loot',last.id));assert(send(r,B,'loot',third.id))
+ tick(r,now+5000)
+ assert.deepEqual(a.bag,[]);assert.deepEqual(b.bag,[8,9])
+ assert(send(r,A,'loot',first.id));assert(send(r,B,'loot',fourth.id))
+ tick(r,now+10000)
+ assert.deepEqual(a.bag,[7]);assert.deepEqual(b.bag,[8,9,10])
+ const duel=pair(),k=player(duel,A).k
+ duel.world.tiles[k].loot=[{bag:[0],end:now+300000}]
+ assert(!send(duel,A,'loot'))
+ assert(!view(duel,B).world.tiles[k].ground)
+})
+test('a fight started this turn locks a spectator out of an already queued pickup',()=>{
+ const r=pair(38),w=r.world
+ w.fights={}
+ const c=join(r,'spectator',{k:38})
+ w.tiles[38].loot=[{bag:[1],end:now+300000}]
+ assert(send(r,'spectator','loot'))
+ assert(send(r,A,'fight',r.users[B]))
+ tick(r,now)
+ assert.deepEqual(w.players[c].bag,[])
+ assert(!send(r,'spectator','loot'))
+ assert.deepEqual(w.tiles[38].loot[0].bag,[1])
+})

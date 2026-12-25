@@ -14,7 +14,7 @@ Each row reads left to right. The first three sheets use transparent 42 × 42 ce
 
 ![Items](items.svg)
 
-**[Items](items.svg)** · Twelve 12 × 12 icons in game item ID order. Gear, bag and vault share these icons.
+**[Items](items.svg)** · Twelve 12 × 12 icons in game item ID order, then Mana, Dexterity and HP. Power uses the Sunblade and Armor uses the Buckler. Gear, bag and vault share these icons.
 
 ![Monster sprites](monsters.svg)
 

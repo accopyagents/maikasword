@@ -304,3 +304,31 @@ main.prep{padding:10px;gap:8px;min-height:0}
  .battle #hud{position:absolute;inset:auto auto 0 0;width:140px}
  .battle #dock{inset:0 auto auto 0}
 }
+
+.row.stat{display:flex!important;justify-content:flex-start;align-items:center;gap:6px;line-height:1.25;margin:3px 0}
+.stat b{margin-left:auto}
+.stat canvas{width:20px;height:20px;image-rendering:pixelated}
+#queued.walking{color:#28f8ff;font-weight:bold}
+#ground{margin-top:10px;border-top:1px solid #52726c;padding-top:6px}
+#ground .cells{grid-template-columns:repeat(auto-fill,minmax(35px,1fr));max-height:24dvh;overflow:auto;padding:2px}
+#ground .cell{border-color:#9a824e}
+@media(max-width:940px),(max-height:610px){
+ #profile #summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+ #summary .row.stat{margin:0;font-size:12px}
+ .stat canvas{height:15px;width:15px}
+}
+@media(max-width:600px){
+ #profile{grid-template-columns:50px minmax(0,1fr) 78px}
+ #profile #summary{grid-column:1/-1;grid-row:3}
+ #profile #portrait{grid-row:1/3}
+ #profile #deploy{grid-row:1/3}
+ #profile h1{grid-row:1/3}
+ #summary .row.stat{flex-wrap:nowrap}
+ .fieldView #stats .stat{margin:1px 0}
+ #ground .cells{max-height:80px}
+}
+@media(max-height:500px){
+ .fieldView .row.stat,.battle .row.stat{margin:0;font-size:11px}
+ #hud progress{margin:1px 0;height:4px}
+ .fieldView .rail{gap:2px}
+}

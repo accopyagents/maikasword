@@ -27,6 +27,15 @@ function near(a,b){
  const [x,y]=coords[a],[u,v]=coords[b]
  return Math.abs(x-u)+Math.abs(y-v)===1
 }
+// Item handles survive removals, expiry of adjacent piles and durable room reloads.
+function ground(w,k){
+ const entries=[]
+ for(const pile of w.tiles[k].loot){
+  pile.ids??=pile.bag.map(()=>w.nextDrop=(w.nextDrop??0)+1)
+  pile.bag.forEach((item,index)=>entries.push({id:pile.ids[index],item}))
+ }
+ return entries
+}
 function expand(w){
  while(w.tiles.length<size*size)w.tiles.push({m:[],loot:[],last:0,next:0})
  return w
@@ -208,6 +217,7 @@ function allowed(w,p,a,i){
   if(a==='fight')return pvp(p.k)&&!t.includes(i)&&!!w.players[i]?.h&&w.players[i].k===p.k
   return !['hit','skill','parry','run'].includes(a)
  }
+ if(a==='loot')return false
  if(!fighter(f,p.id))return a==='move'||a==='wait'
  if(['hit','skill','parry'].includes(a))return enemies(f,p.id).includes(i)
  return a==='run'||a==='wait'
@@ -245,7 +255,7 @@ function resolveBattle(w,k,now,roll=Math.random){
 function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null){
  if(onlyTile===null)w.turn++
  let ps=Object.values(w.players).filter(p=>p.h>0).sort((a,b)=>stats(b).dex-stats(a).dex)
- function drop(k,bag,body=false){w.tiles[k].loot.push({bag,body,end:now+300000})}
+ function drop(k,bag,body=false){w.tiles[k].loot.push({bag,body,end:now+300000});ground(w,k)}
  function hit(t,d){
  t.h=Math.max(0,t.h-Math.max(1,d-stats(t).arm))
  if(!t.h){drop(t.k,t.bag.concat(t.eq.filter(i=>i!=null)),true);t.bag=[];t.eq.fill(null);log(t,'Fallen. Your body lasts five minutes.')}
@@ -314,10 +324,14 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
   else log(p,'Escape failed. Lost this move.')
  }
  }
- if(a==='loot'){
- for(let l of t.loot)p.bag.push(...l.bag.splice(0,20-p.bag.length))
- t.loot=t.loot.filter(l=>l.body||l.bag.length)
- log(p,'Collected available loot.')
+ if(a==='loot'&&!w.fights?.[k]&&p.bag.length<20){
+  const entry=ground(w,k).find(drop=>drop.id===i)
+  if(!entry)continue
+  const pile=t.loot.find(l=>l.ids.includes(i)),index=pile.ids.indexOf(i)
+  pile.ids.splice(index,1)
+  p.bag.push(...pile.bag.splice(index,1))
+  t.loot=t.loot.filter(l=>l.body||l.bag.length)
+  log(p,'Picked up '+items[entry.item][0]+'.')
  }
  if(a==='bank'&&gates.includes(k)&&!t.m.length){
  const group=team(w,p.id).map(id=>w.players[id])
@@ -357,6 +371,6 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  p.m=Math.min(s.wis,p.m+s.wis/10)
  }
 }
-return {transfer,pvp,resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
+return {ground,transfer,pvp,resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
 })()
 if(typeof module!=='undefined')module.exports=Game

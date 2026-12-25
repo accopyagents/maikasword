@@ -1,7 +1,7 @@
 const vm=require('node:vm'),fs=require('fs'),assert=require('node:assert/strict')
 const elements={},noop=()=>{},context=new Proxy({createLinearGradient:()=>({addColorStop:noop})},{get:(t,k)=>t[k]||noop})
-function element(){return {children:[],style:{setProperty:noop},focus:noop,closest(){return this},getContext:()=>context,classList:{toggle:noop,add:noop,remove:noop},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},setAttribute:noop}}
-const doc={getElementById:id=>elements[id]??=element(),createElement:element,querySelector:element,hidden:true}
+function element(){return {dataset:{},children:[],style:{setProperty:noop},focus:noop,closest(){return this},getContext:()=>context,classList:{toggle:noop,add:noop,remove:noop},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},setAttribute:noop}}
+const doc={getElementById:id=>elements[id]??=element(),createElement:element,querySelectorAll:()=>[],querySelector:element,hidden:true}
 const box={document:doc,assert,location:{hash:'',search:''},URLSearchParams,WebSocket:{OPEN:1},sessionStorage:{getItem:()=>null},window:{addEventListener:noop},setInterval:noop,clearTimeout:noop,console}
 for(const name of ['game','map','ui'])vm.runInNewContext(fs.readFileSync('dist/'+name+'.js','utf8'),box)
 vm.runInNewContext(`
@@ -20,5 +20,19 @@ $('deploy').onclick();$('pack').onclick()
 assert.equal(panel.children.length,2)
 p.k=37;delete p.vault;paint()
 assert.equal(panel.children.length,2)
+$('pack').onclick()
+const sent=[]
+socket.send=msg=>sent.push(JSON.parse(msg))
+direction(38);assert(!walking)
+direction(38);assert.equal(p.walkTo,38)
+world.turn++;p.k=38
+advanceWalk();advanceWalk()
+assert.equal(sent.length,3);assert.equal(sent[2].i,39)
+direction(39);direction(39)
+assert(!walking);assert.equal(sent.length,4);assert.equal(sent[3].a,'wait')
+direction(37);direction(37);assert(walking)
+world.fights[38]={left:[p.id],right:[1],mob:true}
+advanceWalk();assert(!walking)
+console.log('Walking, cancellation and combat stop passed')
 console.log('Prep, click equip, drag equip, deploy, bag and field checks passed')
 `,box)

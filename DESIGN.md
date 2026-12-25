@@ -168,3 +168,11 @@ The earlier private preview may lag behind GitHub. The current build uses two ha
 Camp allows direct deposits, so extraction is optional in the prototype. Playtest whether to restrict deposits to gates before introducing a persistent economy.
 
  The Node server supports a shared world over HTTP polling for local tests. The deployed Worker uses authenticated WebSockets for shared play. See README.md for setup and limitations.
+
+## Travel controls, inventory and ground loot
+
+- Tap an adjacent tile or direction key once to move one tile. Double-tap the same direction within 330 ms to walk one tile per travel turn. A bright cyan frame marks the next step. Tap that direction again once or twice to stop. Changing direction replaces the route. Stop at the coast, camp, combat, stun, disconnect or loss of party leadership.
+- Place each dropped item in its own ground slot with no gameplay limit per tile. Select one item as the turn’s action. Higher Dexterity wins a contested item, with join order breaking ties. A losing player gets no substitute item. A full bag leaves the item on the ground. Preserve the five-minute expiry.
+- Lock all ground loot for everyone on a tile during any battle, including spectators and later arrivals. Check the lock when queuing and resolving a pickup. Unlock only when combat ends.
+- Foxglove Woods extends to the coast. Disable PvP throughout the woods and camp. Allow mobs in the woods. PvP starts in Tier II.
+- Show Power, Dexterity and Mana on separate rows with pixel icons. Gear and bag use square slots. Show vault slots only in prep. Omit field guide and field notes.

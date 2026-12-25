@@ -9,13 +9,80 @@ function openDrawer(next){
  if(p)paint()
 }
 $('deploy').onclick=()=>{preparing=false;drawer='';paint()}
-$('camp').onclick=()=>{if(p?.k===36&&p.h){preparing=true;drawer='';wide=false;paint()}}
+$('camp').onclick=()=>{if(p?.k===36&&p.h){stopWalking();send('wait',0);preparing=true;drawer='';wide=false;paint()}}
 $('pack').onclick=()=>openDrawer('bag')
 $('squad').onclick=()=>openDrawer('party')
 
 $('closePanel').onclick=$('closeBag').onclick=()=>openDrawer('')
 let wide=false,battle=null,watching=false
 scenery($('sky').getContext('2d'))
+let walking=null,lastTap=null,walkTurn=-1,cancelTap=null
+function stopWalking(){
+ walking=lastTap=null
+ if(p)delete p.walkTo
+}
+function direction(k){
+ if(!G.near(p.k,k)||!G.allowed(world,p,'move',k)||p.stun)return
+ const [x,y]=G.coords[p.k],[u,v]=G.coords[k],dx=u-x,dy=v-y
+ const now=Date.now(),same=d=>d&&d.dx===dx&&d.dy===dy
+ if(same(cancelTap)&&now-cancelTap.time<330)return
+ cancelTap=null
+ if(same(walking)){
+  cancelTap={dx,dy,time:now}
+  stopWalking()
+  send('wait',0)
+  paint()
+  return
+ }
+ const repeat=same(lastTap)&&now-lastTap.time<=330
+ stopWalking()
+ lastTap={dx,dy,time:now}
+ if(repeat&&!world.fights?.[p.k]){
+  walking={dx,dy}
+  walkTurn=world.turn
+  p.walkTo=k
+ }
+ send('move',k)
+ paint()
+}
+function advanceWalk(){
+ if(!walking)return
+ const next=G.offset(p.k,walking.dx,walking.dy)
+ if(!p.h||p.stun||world.fights?.[p.k]||!G.near(p.k,next)||!G.allowed(world,p,'move',next))return stopWalking()
+ p.walkTo=next
+ if(walkTurn!==world.turn){
+  walkTurn=world.turn
+  send('move',next)
+ }
+}
+function statRow(label,n,value){
+ return '<div class="row stat"><canvas width=12 height=12 data-stat="'+n+'" aria-hidden=true></canvas><span>'+label+'</span><b>'+value+'</b></div>'
+}
+function showGround(t,locked){
+ const el=$('ground')
+ const entries=locked?[]:t.ground||[]
+ el.hidden=!entries.length
+ const key=JSON.stringify([entries,p.q?.a==='loot'?p.q.i:null,p.bag.length])
+ if(el.dataset.key===key)return
+ el.dataset.key=key
+ el.replaceChildren()
+ if(!entries.length)return
+ const caption=document.createElement('small')
+ caption.textContent=p.bag.length>=20?'Bag full':'Ground · '+entries.length+' · Pick one'
+ const cells=document.createElement('div')
+ cells.className='cells'
+ for(const {id,item} of entries){
+  const b=document.createElement('button'),icon=document.createElement('canvas')
+  b.className='cell'+(p.q?.a==='loot'&&p.q.i===id?' picked':'')
+  b.title=b.ariaLabel='Pick up '+labelItem(item)
+  b.disabled=p.bag.length>=20
+  b.onclick=()=>send('loot',id)
+  icon.width=icon.height=12
+  drawItem(icon.getContext('2d'),item)
+  b.append(icon);cells.append(b)
+ }
+ el.append(caption,cells)
+}
 function paint(){
  board.hidden=false
  const f=world.fights?.[p.k],playing=G.fighter(f,p.id),team=G.team(world,p.id),leader=team[0]===p.id
@@ -60,12 +127,16 @@ function paint(){
  let s=G.stats(p),t=world.tiles[p.k],d=G.depth(p.k)
 
  $('mode').textContent=p.username
- $('summary').innerHTML='<div class=row>Power <b>'+s.pow+'</b>Dex <b>'+s.dex+'</b>Armor <b>'+s.arm+'</b></div><p>'+p.h+' / '+s.hp+' HP　 ·　'+p.m+' / '+s.wis+' MP</p>'
+ const lines=statRow('Power',0,s.pow)+statRow('Dex',13,s.dex)+statRow('Armor',1,s.arm)
+ const mana=statRow('Mana',12,p.m+' / '+s.wis)
+ $('summary').innerHTML=lines+mana+statRow('HP',14,p.h+' / '+s.hp)
  $('location').style.setProperty('--tier',regions[d][4])
  if(wide)$('legend').innerHTML='<b>◈ You · '+G.label(p.k)+'</b>'+regions.map(([n,color],i)=>'<span><i style="background:'+color+'"></i>'+(i===1?'PvP off':i?'T'+i:'Camp')+' '+n+'</span>').join('')
  $('zone').textContent=wide?'World map · 25 × 25':battle?(playing?'In combat':'Watching') :['Greenreach','Foxglove Woods','Mossbank','The Hollow','World Core'][d]
  $('coord').textContent=G.label(p.k)+' · '+(d?'Tier '+['','I','II','III','IV'][d]:'Camp')+(d===1?' · PvP off':'')
- $('stats').innerHTML='<div class=row><b>HP</b>'+p.h+' / '+s.hp+'</div><progress value='+p.h+' max='+s.hp+'></progress><div class=row>Mana · +'+s.wis/10+' per turn<span>'+p.m+' / '+s.wis+'</span></div><progress id=mana value='+p.m+' max='+s.wis+'></progress><div class=row><span>Power '+s.pow+'</span><span>Dex '+s.dex+'</span><span>Armor '+s.arm+'</span></div>'
+ $('stats').innerHTML=statRow('HP',14,p.h+' / '+s.hp)+'<progress value='+p.h+' max='+s.hp+'></progress>'+mana+'<progress id=mana value='+p.m+' max='+s.wis+'></progress>'+lines
+ for(const icon of document.querySelectorAll('[data-stat]'))drawItem(icon.getContext('2d'),Number(icon.dataset.stat))
+ $('mana').title='Regenerate '+s.wis/10+' mana per turn'
  if(p.stun)$('stats').innerHTML+='<b>Stunned · 1 move</b>'
  let choices=playing?G.enemies(f,p.id).map((id,index)=>{
   const o=f.mob?t.m.find(m=>m.id===id):world.players[id]
@@ -81,12 +152,19 @@ function paint(){
  else if(f)actions=btn('watch',0,watching?'Back to tile':'Watch fight')
  else {
   if(G.pvp(p.k)&&leader)actions=nearby.map(o=>btn('fight',o.id,'Fight '+name(o.id))).join('')+actions
-  if(t.loot.length)actions=btn('loot',0,'Loot')+actions
+
   if(leader&&G.gates.includes(p.k))actions=btn('bank',0,team.length>1?'Extract party':'Extract')+actions
  }
  $('actions').innerHTML=actions
  if(p.h&&p.stun)$('actions').innerHTML=''
  $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Return to camp to start again.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Select an adjacent tile or use the arrow keys.'
+ $('queued').classList.toggle('walking',!!walking)
+ if(walking)$('queued').textContent='Auto-walk '+(walking.dx===1?'→':walking.dx===-1?'←':walking.dy===1?'↓':'↑')+' · Tap again to stop'
+ if(p.q?.a==='loot'){
+  const drop=t.ground?.find(x=>x.id===p.q.i)
+  $('queued').textContent=drop?'Queued · Pick up '+G.items[drop.item][0]:'Item unavailable'
+ }
+ showGround(t,!!f||!p.h||preparing||wide)
  renderSlots()
 
  pixelLabel($('title'),$('title').textContent)
@@ -95,6 +173,7 @@ function paint(){
 }
 function send(a,i,extra={}){
  if(!p)return
+ if(['wait','loot','bank','fight'].includes(a))stopWalking()
  if(a==='invite')$('notice').textContent='Inviting Ranger '+Math.abs(i)+'…'
  if(a==='watch'){watching=!watching;return paint()}
 
@@ -112,7 +191,7 @@ $('map').onclick=e=>{
  const scale=Math.min(b.width/e.target.width,b.height/e.target.height)
  const tile=delta=>Math.floor(delta/(42*scale)+.5)
  const k=G.offset(p.k,tile(e.clientX-b.left-b.width/2),tile(e.clientY-b.top-b.height/2))
- if(G.near(p.k,k))send('move',k)
+ direction(k)
 }
 document.onkeydown=e=>{
  if(!p||e.ctrlKey||e.metaKey||e.altKey)return
@@ -123,10 +202,10 @@ document.onkeydown=e=>{
  if(drawer)return
  if(key==='m'||key==='escape'&&wide){if(!e.repeat)$('atlas').click();return}
  const dir={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowdown:[0,1],s:[0,1],arrowup:[0,-1],w:[0,-1]}[key]
- if(!dir||wide||battle)return
+ if(!dir||wide||battle||e.repeat)return
  e.preventDefault()
  const k=G.offset(p.k,...dir)
- if(G.near(p.k,k))send('move',k)
+ direction(k)
 }
 let ready=false,socket,session,retryTimer,refreshTimer,watchdog
 let attempt=0,generation=0
@@ -136,6 +215,7 @@ const apikey='sb_publishable_BL-z5Fyq05AVd8v81G3y_w_XS6yevVx'
 const authKey='maika.session.v1'
 const playingKey='maika.online.v1'
 function disconnect(){
+ stopWalking()
  generation++
  clearTimeout(retryTimer);clearTimeout(refreshTimer);clearTimeout(watchdog)
  ready=false
@@ -241,7 +321,10 @@ async function connectWorld(){
   $('claimBox').hidden=!data.guest
   presence(data.online)
   sessionStorage.setItem(playingKey,'1')
+  const previous=p?.k
   world=data.world;p=world.players[data.id]
+  if(previous!==36&&p.k===36)stopWalking()
+  advanceWalk()
   clockOffset=(data.serverNow??Date.now())-Date.now()
   deadline=Date.now()+data.left
   board.hidden=false;$('connect').hidden=true

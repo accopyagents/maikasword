@@ -151,12 +151,12 @@ function tree(x,y,d){
    }
   }
   if(!wide){
-  if(t.loot.length)sprite(x+26,y+27,['.aaaaa.','aibbbia','aibbbia','aaieiaa','afiiifa','aaaaaaa'],{a:'#422337',i:'#ffbe42',b:'#c06730',e:'#fff4b2',f:'#823526'})
+  if(t.loot.some(l=>l.bag.length))sprite(x+26,y+27,['.aaaaa.','aibbbia','aibbbia','aaieiaa','afiiifa','aaaaaaa'],{a:'#422337',i:'#ffbe42',b:'#c06730',e:'#fff4b2',f:'#823526'})
   }
   if(!wide&&k!==p.k){const other=Object.values(w.players).find(o=>o.id!==p.id&&o.h&&o.k===k);if(other){hero(x+7,y+5,other);box(x+14,y+2,12,3,'#bb84ff')}}
   box(x,y,42,1,'#22312145');box(x,y,1,42,'#22312145')
   if(!wide&&(k===p.k||Game.near(p.k,k))){
-   c.strokeStyle=k===p.k?'#fffbe1':p.q?.i===k?'#ffbd23':'#fffde590';c.lineWidth=k===p.k||p.q?.i===k?3:1;c.strokeRect(x+2,y+2,38,38)
+   c.strokeStyle=p.walkTo===k?'#28f8ff':k===p.k?'#fffbe1':p.q?.a==='move'&&p.q.i===k?'#ffbd23':'#fffde590';c.lineWidth=p.walkTo===k?4:k===p.k||p.q?.a==='move'&&p.q.i===k?3:1;c.strokeRect(x+2,y+2,38,38)
   }
   if(!wide&&k===p.k){
    box(x+6,y+34,30,5,'#17263088');hero(x+7,y+5,p)
@@ -203,7 +203,10 @@ function drawItem(c,n,x=0){
   '.ggggggg/.wh...wh/.wh...wh/.wh...wh/..h...h/..h...h/...h.h',
   '....r/...rr/...rrr.r/.rrrgrrr/.rrgggrr/rrggwggfr/.rggwggf/..fffff',
   '...phhh/..phh/.phh/.phh/.pph...h/.pphhhh/..pppp',
-  '....g/...ghg/..ghwhg/.ghppphg/ghpw pwphg/.ghppphg/..ghwhg/...ghg/....g'
+  '....g/...ghg/..ghwhg/.ghppphg/ghpw pwphg/.ghppphg/..ghwhg/...ghg/....g',
+  '....h/...hh/...hhe/..hhhee/.hwhheee/hwhhheeee/hhhheeeee/.hheeeee/..heeee',
+  '.......h/.....hhhe/...hhhhe/..hwhhe/.hwhheee/..hhe/.hhheee/.he/h',
+  '.rrr.rrr/rwwrrrffr/rwrrrrrfr/rrrrrrrff/.rrrrrff/..rrrff/...rrf/....f'
  ]
  const colors={w:'#fffbd7',h:'#a2ecf8',e:'#527997',g:'#ffc050',j:'#37527a',p:'#bf83ff',r:'#ff6042',b:'#cd804a',f:'#873f39'}
  shapes[n].replaceAll(' ','').split('/').forEach((row,y)=>[...row].forEach((v,i)=>{

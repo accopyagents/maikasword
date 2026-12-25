@@ -1,6 +1,6 @@
 import G from './dist/game.js'
 
-export function expandRoom(r){ G.expand(r.world) }
+export function expandRoom(r){ G.expand(r.world);r.world.tiles.forEach((t,k)=>{if(t.loot.some(l=>!l.ids))G.ground(r.world,k)}) }
 
 export function prepareWorld(r,now=Date.now()){
  G.expire(r.world,now)
@@ -96,6 +96,12 @@ export function act(r,uid,msg) {
   if (p.stun || !['fight','move','hit','parry','skill','run','wait','bank','loot'].includes(a)) return false
   if (a==='move' && !G.near(p.k,i)) return false
   if(!G.allowed(w,p,a,i))return false
+  if(a==='loot'){
+    const drop=G.ground(w,p.k).find(d=>!i||d.id===i)
+    if(!drop||p.bag.length>=20||w.fights?.[p.k])return false
+    p.q={a,i:drop.id}
+    return true
+  }
   p.q={a,i}
   return true
 }
@@ -172,6 +178,7 @@ export function view(r,uid,left=5000) {
       loot:t.loot.map(l=>({bag:Array(l.bag.length).fill(null)}))
     }
     if(w.fights?.[k])fights[k]=w.fights[k]
+    else if(k===center)tiles[k].ground=G.ground(w,k)
   }
   const teams=(w.teams||[]).map(t=>t.filter(i=>players[i])).filter(t=>t.length>1)
   const from=w.invites?.[id]
