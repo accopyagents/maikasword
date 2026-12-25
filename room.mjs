@@ -146,16 +146,30 @@ export function tick(r,now=Date.now(),roll=Math.random) {
 export function view(r,uid,left=5000) {
   const id=r.users[uid], players={}
   if (!id||r.departing[uid]) return null
-  for (const p of Object.values(r.world.players)) {
+  const w=r.world,center=w.players[id].k
+  const visible=new Set()
+  for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){
+    const k=G.offset(center,x,y)
+    if(k!=null)visible.add(k)
+  }
+  for (const p of Object.values(w.players)) {
+    if(!visible.has(p.k))continue
     players[p.id]=p.id===id ? structuredClone(p) :
       {id:p.id,idle:!!r.world.idle?.[p.id],username:p.username,k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
   }
-  // The map shows monster and loot counts. Never reveal uncollected items.
-  const tiles=r.world.tiles.map(t=>({
-    m:t.m.map(({id,name,h,max,stun})=>({id,name,h,max,stun})),
-    loot:t.loot.map(l=>({bag:Array(l.bag.length).fill(null)}))
-  }))
-  return {world:{teams:r.world.teams,invite:r.world.invites?.[id],fights:r.world.fights,turn:r.world.turn,players,tiles},id,left,saving:!!r.pending[uid]}
+  // The atlas is drawn from fixed geography. Send only the local square.
+  const tiles={},fights={}
+  for(const k of visible){
+    const t=w.tiles[k]
+    tiles[k]={
+      m:t.m.map(({id,name,h,max,stun})=>({id,name,h,max,stun})),
+      loot:t.loot.map(l=>({bag:Array(l.bag.length).fill(null)}))
+    }
+    if(w.fights?.[k])fights[k]=w.fights[k]
+  }
+  const teams=(w.teams||[]).map(t=>t.filter(i=>players[i])).filter(t=>t.length>1)
+  const from=w.invites?.[id]
+  return {world:{teams,invite:players[from]?from:undefined,fights,turn:w.turn,players,tiles},id,left,saving:!!r.pending[uid]}
 }
 
 // Guest identity leases are private to the room, never part of a world view.

@@ -27,6 +27,7 @@ function paint(){
  if(!atCamp)preparing=false
  lastCamp=atCamp
  if(battle&&!wasBattle||!p.h)drawer=''
+ if(battle||!p.h)wide=false
  board.className=preparing?'prep':battle?'battle':wide?'wide':'fieldView'
  $('inventory').hidden=!preparing&&drawer!=='bag'
  $('profile').hidden=$('deploy').hidden=!preparing
@@ -61,7 +62,7 @@ function paint(){
  $('mode').textContent=p.username
  $('summary').innerHTML='<div class=row>Power <b>'+s.pow+'</b>Dex <b>'+s.dex+'</b>Armor <b>'+s.arm+'</b></div><p>'+p.h+' / '+s.hp+' HP　 ·　'+p.m+' / '+s.wis+' MP</p>'
  $('location').style.setProperty('--tier',regions[d][4])
- if(wide)$('legend').innerHTML=regions.map(([n,color],i)=>'<span><i style="background:'+color+'"></i>'+(i?'T'+i:'Safe')+' '+n+'</span>').join('')
+ if(wide)$('legend').innerHTML='<b>◈ You · '+G.label(p.k)+'</b>'+regions.map(([n,color],i)=>'<span><i style="background:'+color+'"></i>'+(i?'T'+i:'Safe')+' '+n+'</span>').join('')
  $('zone').textContent=wide?'World map · 25 × 25':battle?(playing?'In combat':'Watching') :['Greenreach','Foxglove Woods','Mossbank','The Hollow','World Core'][d]
  $('coord').textContent=G.label(p.k)+' · '+(d?'Tier '+['','I','II','III','IV'][d]:'Safe zone')
  $('stats').innerHTML='<div class=row><b>HP</b>'+p.h+' / '+s.hp+'</div><progress value='+p.h+' max='+s.hp+'></progress><div class=row>Mana · +'+s.wis/10+' per turn<span>'+p.m+' / '+s.wis+'</span></div><progress id=mana value='+p.m+' max='+s.wis+'></progress><div class=row><span>Power '+s.pow+'</span><span>Dex '+s.dex+'</span><span>Armor '+s.arm+'</span></div>'
@@ -92,6 +93,8 @@ function paint(){
  $('panel').innerHTML=tab==='Gear'?p.eq.map((n,i)=>n===null?'<div class=slot>'+G.slots[i]+' · Empty</div>':item(n,i,'off')).join(''):tab==='Bag'?p.bag.map((n,i)=>item(n,i,'equip')).join('')||empty('Your bag is empty','Take an item from your vault or collect loot in the field.'):!atCamp?empty('Vault locked','Return to base camp to access stored items.'):p.vault.map((n,i)=>item(n,i,'take')).join('')||empty('Your vault is empty','Deploy with your starting gear. Extract at a gold gate or store items here to keep them safe.')
  pixelLabel($('title'),$('title').textContent)
  $('log').textContent=p.log.join('\n')
+ $('recent').textContent=p.log.join('\n')
+ $('members').textContent=team.map(id=>name(id)+'  ·  '+world.players[id].h+' HP').join('\n')
 }
 function send(a,i){
  if(!p)return
@@ -109,7 +112,7 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 $('map').onclick=e=>{
  if(!p||wide||battle||preparing||drawer)return
  const b=e.target.getBoundingClientRect(),size=Math.min(b.width,b.height)
- const scale=Math.max(b.width/e.target.width,b.height/e.target.height)
+ const scale=Math.min(b.width/e.target.width,b.height/e.target.height)
  const tile=delta=>Math.floor(delta/(42*scale)+.5)
  const k=G.offset(p.k,tile(e.clientX-b.left-b.width/2),tile(e.clientY-b.top-b.height/2))
  if(G.near(p.k,k))send('move',k)
@@ -119,7 +122,7 @@ document.onkeydown=e=>{
  const key=e.key.toLowerCase()
  if(preparing)return
  if(key==='escape'&&drawer){openDrawer('');return}
- if(key==='b'&&!e.repeat){openDrawer('bag');return}
+ if(key==='b'&&!wide&&!e.repeat){openDrawer('bag');return}
  if(drawer)return
  if(key==='m'||key==='escape'&&wide){if(!e.repeat)$('atlas').click();return}
  const dir={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowdown:[0,1],s:[0,1],arrowup:[0,-1],w:[0,-1]}[key]

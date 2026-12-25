@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
 import G from './dist/game.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -403,4 +405,50 @@ test('idle players forfeit queued actions and do not block ready attackers',()=>
  join(r,B,fresh())
  assert(!removeIdle(r,now+300001))
  assert.equal(player(r,B).h,46)
+})
+
+test('9 by 9 snapshots include the fourth diagonal and omit all distant activity',()=>{
+ const r=createRoom(),w=r.world,id=join(r,A)
+ const near=join(r,B),far=join(r,'far'),outside=join(r,'outside')
+ const edge=G.at(16,16),hidden=G.at(17,12)
+ w.players[id].k=G.at(12,12)
+ w.players[near].k=edge
+ w.players[far].k=w.players[outside].k=hidden
+ w.players[far].username='HiddenRanger'
+ w.tiles[hidden].m=[{id:96,name:'HiddenWolf',h:10}]
+ w.tiles[hidden].loot=[{bag:[1]}]
+ w.tiles[edge].m=[{id:97,name:'VisibleWolf',h:10}]
+ w.fights={[hidden]:{left:[far],right:[outside],mob:false}}
+ w.teams=[[far,outside]];w.invites={[id]:far}
+ const data=view(r,A),snap=data.world
+ assert.equal(Object.keys(snap.tiles).length,81)
+ assert(snap.players[near])
+ assert.equal(snap.tiles[edge].m[0].name,'VisibleWolf')
+ assert(!snap.players[far]&&!snap.tiles[hidden]&&!snap.fights[hidden])
+ assert(!snap.invite&&!snap.teams.length)
+ assert(!JSON.stringify(data).includes('Hidden'))
+ w.players[id].k=G.at(0,0)
+ assert.equal(Object.keys(view(r,A).world.tiles).length,25)
+ w.players[id].k=G.at(13,12)
+ assert.equal(view(r,A).world.tiles[hidden].m[0].name,'HiddenWolf')
+})
+
+test('atlas renders from fixed terrain alone and field pads corners with ocean',()=>{
+ let log=[]
+ const ctx={fillRect(...args){log.push([this.fillStyle,...args])},strokeRect(){},save(){},translate(){},restore(){},fillText(){}}
+ const canvas={getContext:()=>ctx},box={Game:G,document:{getElementById:()=>canvas}}
+ vm.runInNewContext(readFileSync(new URL('./dist/map.js',import.meta.url),'utf8'),box)
+ const p={k:G.at(0,0),id:111},w=G.world()
+ box.draw({},p,true)
+ assert.equal(canvas.width,1050)
+ const first=JSON.stringify(log)
+ log=[]
+ w.tiles[0].m=[{name:'Wolf'}]
+ w.players[1]={id:1,k:0,h:50}
+ box.draw(w,p,true)
+ assert.equal(JSON.stringify(log),first)
+ log=[]
+ box.draw(w,p)
+ assert.deepEqual([canvas.width,canvas.height],[378,378])
+ assert.equal(log.filter(x=>x[0]==='#123b4b').length,56)
 })

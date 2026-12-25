@@ -8,6 +8,8 @@ Keep the online-only client and Worker in sync. Read README.md and run both test
 
 ## Core game rules
 
+- Send live tiles, players, loot and encounters only within four tiles on each axis. Keep the entire 9 × 9 square visible, padding beyond the coastline with ocean. Use remaining space for UI. The atlas shows fixed geography and the viewer’s position only.
+
 - Keep Greenreach fixed at 25 × 25 with a centered 9 × 9 camera. Randomize monster packs only, never the geography. Follow [monster generation](DESIGN.md#monster-generation-and-encounters) for spacing, caps and expiry. Start PvE only on movement into an unlocked tile with an existing pack.
 - Travel advances every five seconds. Each battle has its own ten-second maximum per round. Resolve immediately once every eligible player on both sides chooses an action. Wait counts. Mobs act automatically. Spectators, stunned players and offline characters never hold up the round. Preserve initiative and leave other fights and world movement untouched.
 - On the last disconnect, cancel queued actions immediately. Keep the character stationary, vulnerable and unable to act. Detach them from party travel. Reconnecting alive before expiry restores control. Repeated disconnects never extend the deadline.

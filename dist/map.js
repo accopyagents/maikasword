@@ -8,10 +8,7 @@ const regions=[
 function draw(w,p,wide=false,battle=null,portrait=false){
  const canvas=document.getElementById(portrait?'portrait':battle?'arena':'map')
  const n=wide?Game.size:9
- const frame=canvas.getBoundingClientRect()
- const span=Math.max(1,Math.min(frame.width,frame.height))
- const width=wide||battle||portrait?n:Math.ceil(9*frame.width/span)
- const height=wide||battle||portrait?n:Math.ceil(9*frame.height/span)
+ const width=n,height=n
  canvas.width=portrait?144:battle?384:width*42
  canvas.height=portrait?96:battle?224:height*42
  const c=canvas.getContext('2d')
@@ -69,13 +66,12 @@ function tree(x,y,d){
   }))
   return
  }
- for(let j=0;j<=height;j++)for(let i=0;i<=width;i++){
+ for(let j=0;j<height;j++)for(let i=0;i<width;i++){
   const dx=i-Math.floor(width/2),dy=j-Math.floor(height/2)
   const k=wide?Game.at(i,j):Game.offset(p.k,dx,dy)
   const x=wide?i*42:(width/2+dx-.5)*42,y=wide?j*42:(height/2+dy-.5)*42
-  const fog=!wide&&(Math.abs(dx)>4||Math.abs(dy)>4)
   if(k==null){box(x,y,42,42,'#123b4b');box(x+r(31),y+r(39),9,1,'#337184');continue}
-  const [u,v]=Game.coords[k],t=w.tiles[k],d=Game.depth(k)
+  const [u,v]=Game.coords[k],t=wide?null:w.tiles[k],d=Game.depth(k)
   seed=2371+k*73
   const [region,base,leaf,shade,light]=regions[d]
   box(x,y,42,42,base)
@@ -104,11 +100,10 @@ function tree(x,y,d){
    box(ax,ay+16,22,5,'#162a3140');tree(ax,ay,d)
    if(r(2)&&v!==12)tree(x+19,y+17,d)
   }
- if(fog){box(x,y,42,42,'#08272bb5');continue}
  if(k===36)sprite(x+2,y+2,['....a....','...aba...','..abbba..','.abbbbba.','accccccca','.deeeded.','.deddded.','.deddded.'],{a:'#74383a',b:'#de6535',c:'#81392a',d:'#614637',e:'#fff4ba'},3)
  if(Game.gates.includes(k))sprite(x+12,y+9,['...a...','..aba..','.abcba.','abcccba','.abcba.','..aba..','...a...'],{a:'#623b34',b:'#ffc444',c:'#ffffac'},3)
 
-  if(t.m.length){
+  if(!wide&&t.m.length){
    monster(x+9,y+9,t.m[0])
    if(t.m.length>1){
     box(x+28,y+2,13,13,'#431d2d')
@@ -116,14 +111,25 @@ function tree(x,y,d){
     c.fillText(String(t.m.length),x+34,y+12)
    }
   }
+  if(!wide){
   if(t.loot.length){box(x+29,y+29,11,10,'#533326');box(x+30,y+30,9,4,'#ffda55')}
-  if(Object.values(w.players).some(o=>o.id!==p.id&&o.h&&o.k===k))box(x+2,y+30,9,9,'#8b35ce')
+  }
+  if(!wide&&Object.values(w.players).some(o=>o.id!==p.id&&o.h&&o.k===k))box(x+2,y+30,9,9,'#8b35ce')
   box(x,y,42,1,'#22312145');box(x,y,1,42,'#22312145')
-  if(k===p.k||!wide&&Game.near(p.k,k)){
+  if(!wide&&(k===p.k||Game.near(p.k,k))){
    c.strokeStyle=k===p.k?'#fffbe1':p.q?.i===k?'#ffbd23':'#fffde590';c.lineWidth=k===p.k||p.q?.i===k?3:1;c.strokeRect(x+2,y+2,38,38)
   }
-  if(k===p.k){box(x+6,y+34,30,5,'#17263088');hero(x+7,y+5,p);if(!wide){box(x+15,y-7,12,3,'#fff1af');box(x+18,y-4,6,3,'#ffca54')}
-  if(wide){c.lineWidth=5;c.strokeStyle='#ffde61';c.strokeRect(x-4,y-4,50,50)}}
+  if(!wide&&k===p.k){
+   box(x+6,y+34,30,5,'#17263088');hero(x+7,y+5,p)
+   box(x+15,y-7,12,3,'#fff1af');box(x+18,y-4,6,3,'#ffca54')
+  }
+ }
+ if(wide){
+  const [u,v]=Game.coords[p.k],x=u*42,y=v*42
+  box(x,y,42,42,'#102735')
+  box(x+3,y+3,36,36,'#ffda55')
+  box(x+7,y+7,28,28,'#102735')
+  sprite(x+11,y+11,['..a..','.aaa.','aaaaa','.aaa.','..a..'],{a:'#fffad7'},4)
  }
 }
 function scenery(c){
