@@ -16,7 +16,11 @@ All characters use mana. Everyone starts with **Punch** (2 mana), **Run** (10 ma
 
 ## Combat
 
-The server resolves actions on ticks. Players sharing a PvP tile enter combat and select an action and target. More players can join and choose targets freely. No intended player cap per tile. Escaping takes an action.
+The server resolves actions on ticks. Sharing a PvP-enabled tile does not automatically start a fight. Either player can choose **Fight** and target the other without waiting for consent. If both choose Fight, start one encounter.
+
+Resolve Fight before Dexterity ordering. It cancels all queued actions for the two players, including movement, dungeon entry or exit, and extraction. Both players then select combat actions and targets. Normal Dexterity and escape rules apply once combat begins. Protected tiles remain safe.
+
+More players can join and choose targets freely. No intended player cap per tile. Escaping takes an action.
 
 Each actor gets at most one move per global turn. Higher Dexterity resolves first for attacks, skills and movement. At 20 vs 5 Dexterity, the faster player can escape before a slower attack, but cannot act twice. No turn score or extra attacks. Monsters currently have 5 Dexterity. Players win ties against monsters. Player ties follow join order.
 
@@ -60,6 +64,14 @@ Playtest assumptions include self-stun on a miss, canceling the incoming hit in 
 Move between adjacent tiles every few seconds. Danger increases toward the center. The outer boundary may be square or circular. Planned NPC services include teleportation and player tracking.
 
 Monsters spawn randomly on tiles and persist on the server between encounters. They stay on their home tile and despawn after 25 minutes without interaction. Enforce mob caps. Exact limits are open.
+
+### Dungeons
+
+Place dungeon entrances across the world. On an entrance tile, players can choose **Enter dungeon** or continue across the overworld.
+
+Each dungeon is a single horizontal route. Enter at the left end, move right to advance and left to retreat. The entrance doubles as the only exit. Anyone bringing loot back out must retrace the same narrow passage, creating a choke point where players can intercept one another on PvP-enabled tiles.
+
+Most dungeons end with a boss guarding a large loot reward. Scale dungeon difficulty by the entrance’s distance from the world center. The closer the entrance is to the center, the tougher the dungeon.
 
 ## NPC services
 
