@@ -614,3 +614,37 @@ test('unstunned pack members prepare immediately on a repeated Parry',()=>{
  assert.equal(a.h,46)
  assert.equal(a.stun,1)
 })
+
+test('three inactive PvP rounds unlock the tile without moving or killing anyone',()=>{
+ const r=pair(),w=r.world,a=player(r,A),b=player(r,B)
+ w.fights[38].ends=now+10000
+ for(let i=1;i<=5;i++)tick(r,now+i*5000)
+ assert.equal(w.fights[38].idleRounds,2)
+ assert(!send(r,A,'move',37))
+ tick(r,now+30000)
+ assert(!w.fights[38])
+ assert.deepEqual([a.h,b.h,a.k,b.k],[50,50,38,38])
+ assert(send(r,A,'move',37))
+})
+test('a deliberate Wait or attack resets inactivity and spectators do not count',()=>{
+ const r=pair(),w=r.world,f=w.fights[38]
+ join(r,'watcher',{k:38})
+ f.ends=now
+ const round=i=>assert(expireRounds(r,now+i*10000))
+ round(0);round(1)
+ assert(send(r,A,'wait'));round(2)
+ assert.equal(f.idleRounds,0)
+ round(3);round(4)
+ assert(send(r,B,'hit',r.users[A]));round(5)
+ assert.equal(f.idleRounds,0)
+ round(6);round(7)
+ assert(send(r,'watcher','wait'));round(8)
+ assert(!w.fights[38])
+})
+test('monster fights continue through three missed rounds',()=>{
+ const r=pair(),w=r.world,a=player(r,A)
+ w.tiles[38].m=[{id:1,name:'Slime',h:9,d:3}]
+ w.fights[38]={left:[a.id],right:[1],mob:true,ends:now}
+ for(let i=0;i<3;i++)expireRounds(r,now+i*10000)
+ assert.equal(w.fights[38].round,3)
+})

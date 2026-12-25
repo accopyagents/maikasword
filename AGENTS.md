@@ -57,3 +57,7 @@ Each monster spends one action per eligible round. Two consecutive Parries by th
 | Ogre | Club Smash | Enrage | Brace |
 
 A buff adds half the base attack, rounded up, to the next attack attempt. Guard halves the next incoming hit, rounding damage up. Normally monsters guard on action 3 and every fourth action thereafter when uncharged and unguarded, and prepare every fifth action if uncharged. Show each monster’s last move and active bonuses in the target list.
+
+## Inactive PvP fights
+
+End a player fight after three consecutive combat rounds with no action queued by either side. Any participant’s action, including a deliberate Wait, resets the count. Spectators and world travel ticks do not count. Leave everyone on the tile, unlock movement and loot, and keep offline death timers running. Monster fights continue normally.

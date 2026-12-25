@@ -305,6 +305,16 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  if(!t.h)fall(w,t,now,attacker.username||attacker.name||"A ranger")
  }
  if(onlyTile===null)for(const t of w.tiles)t.loot=t.loot.filter(l=>l.end>now)
+ // Count only resolving combat rounds, before step consumes the queued actions.
+ const disengage=[]
+ for(const [key,f] of Object.entries(w.fights||{})){
+  if(f.mob||onlyTile!==null&&Number(key)!==onlyTile)continue
+  const ids=f.left.concat(f.right)
+  if(ids.some(id=>waiting.has(id)))continue
+  const active=ids.some(id=>w.players[id]?.q)
+  f.idleRounds=active?0:(f.idleRounds||0)+1
+  if(f.idleRounds>=3)disengage.push(key)
+ }
  const guards=new Set(), events=[]
  function schedule(x,k,q){
   delete x.credit // Retire bonus actions from older saves.
@@ -432,6 +442,8 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set(),onlyTile=null)
  const s=stats(p)
  p.m=Math.min(s.mana,p.m+s.mana/10)
  }
+ // Finish the third round normally before unlocking movement and loot.
+ for(const key of disengage)delete w.fights[key]
 }
 return {moves,fall,safe,checkProtection,ground,transfer,pvp,resolveBattle,wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
 })()
