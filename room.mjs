@@ -1,5 +1,7 @@
 import G from './dist/game.js'
 
+export function expandRoom(r){ G.expand(r.world) }
+
 export function createRoom() {
   return {world:G.world(), users:{}, departing:{}, pending:{}, next:0, deadline:0}
 }
@@ -12,6 +14,7 @@ export function join(r,uid,save={}) {
   const p=G.spawn(r.world,id)
   Object.assign(p,{revision:0,extractions:0},save,{id,q:null})
   if (!p.eq) p.eq=Array(12).fill(null)
+  G.encounters(r.world)
   return id
 }
 
@@ -45,8 +48,10 @@ export function act(r,uid,msg) {
     checkpoint(r,uid)
     return true
   }
-  if (p.stun || !['move','hit','parry','skill','run','wait','bank','loot'].includes(a)) return false
+  if(['invite','accept','decline','leaveParty'].includes(a))return G.party(w,p,a,i)
+  if (p.stun || !['fight','move','hit','parry','skill','run','wait','bank','loot'].includes(a)) return false
   if (a==='move' && !G.near(p.k,i)) return false
+  if(!G.allowed(w,p,a,i))return false
   p.q={a,i}
   return true
 }
@@ -54,7 +59,7 @@ export function act(r,uid,msg) {
 export function tick(r,now=Date.now(),roll=Math.random) {
   const w=r.world, prior={...w.players}
   const before=Object.fromEntries(Object.entries(prior).map(([id,p])=>[id,JSON.stringify({...p,q:null})]))
-  G.step(w,now,roll)
+  G.pulse(w,now,roll)
   for (const [uid,id] of Object.entries(r.users)) {
     const p=w.players[id]
     // Successful extraction replaces the old character in G.step.
@@ -63,12 +68,13 @@ export function tick(r,now=Date.now(),roll=Math.random) {
       p.revision=prior[id].revision
     }
     if (JSON.stringify({...p,q:null})!==before[id]) checkpoint(r,uid)
-    if (r.departing[uid]) {
+    if (r.departing[uid] && !(G.fighter(w.fights[p.k],id) && w.fights[p.k].due===w.turn+1 && p.h)) {
       delete r.users[uid]
       delete r.departing[uid]
       delete w.players[id]
     }
   }
+  G.encounters(w)
 }
 
 export function view(r,uid,left=5000) {
@@ -76,12 +82,12 @@ export function view(r,uid,left=5000) {
   if (!id) return null
   for (const p of Object.values(r.world.players)) {
     players[p.id]=p.id===id ? structuredClone(p) :
-      {id:p.id,k:p.k,h:p.h,stun:p.stun,dex:G.stats(p).dex}
+      {id:p.id,k:p.k,h:p.h,stun:p.stun,max:G.stats(p).hp,dex:G.stats(p).dex}
   }
   // The map shows monster and loot counts. Never reveal uncollected items.
   const tiles=r.world.tiles.map(t=>({
-    m:t.m.map(({id,name,h,stun})=>({id,name,h,stun})),
+    m:t.m.map(({id,name,h,max,stun})=>({id,name,h,max,stun})),
     loot:t.loot.map(l=>({bag:Array(l.bag.length).fill(null)}))
   }))
-  return {world:{turn:r.world.turn,players,tiles},id,left,saving:!!r.pending[uid]}
+  return {world:{teams:r.world.teams,invite:r.world.invites?.[id],fights:r.world.fights,turn:r.world.turn,players,tiles},id,left,saving:!!r.pending[uid]}
 }

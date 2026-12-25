@@ -1,0 +1,65 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;font:16px/1.4 system-ui;color:#fff0cd;background:#081d20;font-variant-numeric:tabular-nums}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column}
+#sky{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;image-rendering:pixelated;opacity:.86}
+body:has(main:not([hidden])) #sky{opacity:.13}
+header,.row,#account,#legend,#tabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{min-height:72px;padding:8px 2vw;background:#081d20ee;border-bottom:2px solid #bb9451}
+.brand{width:172px;max-height:62px;object-fit:contain}
+.crest{display:block;width:78%;max-height:124px;object-fit:contain;margin:0 auto 16px}
+#mode{color:#a0d7bc;font-size:14px}
+#clock{margin:auto;color:#ffda80;font:bold 18px monospace}
+#connect,article,.field{background:#103034f7;border:1px solid #a58952;border-radius:8px;box-shadow:inset 0 0 0 3px #081d2066,0 6px 18px #04171b40;padding:16px}
+#connect{width:min(440px,94vw);margin:auto;text-align:center;padding:24px;background:#081d20f5;border:2px solid #e1b864}
+#connect button,input{width:100%;margin-top:8px}
+#connect p{color:#c1d9ca;font-size:15px;margin:12px auto}
+#returning{margin:16px 0}
+#notice:not(:empty){background:#673726;text-align:center}
+h2{font:bold 24px/1.15 Georgia,serif;margin:4px 0 8px}
+small,#phase{color:#ffda80;font:bold 13px/1.4 monospace;text-transform:uppercase;letter-spacing:1px}
+button,input{font:600 14px system-ui;color:inherit;min-height:44px;background:#195644;border:1px solid #568f75;border-radius:5px;padding:8px 12px;cursor:pointer;box-shadow:inset 0 -3px #081d2044}
+input{background:#081d20;cursor:text}
+button:hover,button:focus-visible,summary:focus-visible{outline:2px solid #ffda80;outline-offset:1px;background:#267259}
+button:disabled{opacity:.6;cursor:default}
+.gold,.active,#atlas,#actions button:first-child{background:#f1b54d;color:#281f17;border-color:#ffda80}
+main{display:grid;grid-template-columns:minmax(246px,20vw) minmax(0,1fr) minmax(255px,22vw);gap:12px;padding:12px;flex:1;min-height:0;height:calc(100dvh - 80px)}
+body:has(main:not([hidden])){height:100dvh}
+aside{display:flex;flex-direction:column;gap:12px;overflow:auto;scrollbar-color:#a58952 #081d20}
+.left{grid-area:1/1}
+.field{grid-area:1/2;min-height:0;display:flex;flex-direction:column;background:#081d20d9;padding:12px}
+#stage{flex:1;min-height:0;position:relative}
+#stage canvas{position:absolute;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;cursor:crosshair}
+#stage #arena{cursor:default}
+#legend{justify-content:center;text-align:center;font:14px/1.5 monospace;color:#ffda80;margin-top:8px}
+#stats .row{margin-top:10px;font-size:14px}
+progress{display:block;width:100%;height:14px;border:0;margin:5px 0 12px;accent-color:#ff4357}
+progress::-webkit-progress-bar{background:#06191d}
+progress::-webkit-progress-value{background:#ff4357}
+#mana::-webkit-progress-value{background:#169dff}
+#tabs{gap:4px}
+#tabs button{padding:4px;flex:1}
+#actions,#targets,#party,#panel{display:grid;gap:6px;margin-top:8px}
+#actions{grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}
+#queued,#panel,#log,#party{font-size:15px;color:#c5dfce;overflow-wrap:anywhere}
+#queued{margin-top:12px;border-left:3px solid #ffda80;padding-left:10px}
+#log{white-space:pre-line;line-height:1.85}
+#panel{max-height:26vh;overflow:auto}
+#panel button{margin:2px}
+#full{font-size:20px}
+@media(max-width:1050px){
+main{grid-template-columns:1fr minmax(265px,34vw);grid-template-rows:auto 1fr}
+.field{grid-area:1/1/3/2}.left{grid-area:2/2}.right{grid-area:1/2;max-height:55vh}
+#mode{display:none}
+}
+@media(max-width:740px){
+header{flex-wrap:wrap;position:sticky;top:0;z-index:3;padding:6px;gap:4px}
+.brand{width:160px;max-height:46px}#clock{font-size:14px}
+#account{flex-wrap:wrap;gap:4px}#account button{padding:6px 9px}
+main{display:flex;flex-direction:column;height:auto;padding:6px;gap:6px}
+body:has(main:not([hidden])){height:auto}
+.field{height:min(116vw,65dvh);flex:none;padding:8px}
+.field:has(#arena:not([hidden])){height:min(88vw,55dvh)}
+aside{display:contents}.left article:first-child{order:1}.right article:first-child{order:2}.left article{order:3}.right article:last-child{order:4}
+article{padding:10px}#stats .row{margin:3px 0}progress{margin:3px 0;height:8px}#legend{font-size:12px}h2{font-size:20px}
+}

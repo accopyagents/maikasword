@@ -1,4 +1,4 @@
-import {createRoom, join, leave, act, tick, view} from './room.mjs'
+import {expandRoom, createRoom, join, leave, act, tick, view} from './room.mjs'
 
 const base='https://mihknimofaneigopbznv.supabase.co'
 const apikey='sb_publishable_BL-z5Fyq05AVd8v81G3y_w_XS6yevVx'
@@ -42,6 +42,7 @@ export class Greenreach {
     this.env=env
     ctx.blockConcurrencyWhile(async()=>{
       this.r=await ctx.storage.get<ReturnType<typeof createRoom>>('room') ?? createRoom()
+      expandRoom(this.r)
     })
   }
   private async sync(player:string,snapshot:unknown=null) {
@@ -152,7 +153,7 @@ export class Greenreach {
     const advanced=this.advance()
     const accepted=act(r,peer.uid,msg)
     if (advanced || accepted) await this.commit()
-    if (advanced || (accepted && ['equip','off','reset'].includes(msg.a))) this.broadcast()
+    if (advanced || (accepted && ['invite','accept','decline','leaveParty','equip','off','reset'].includes(msg.a))) this.broadcast()
     else this.send(ws)
   }
   // Keep the seat through the next resolution, even on disconnect.

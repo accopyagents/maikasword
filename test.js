@@ -99,3 +99,22 @@ for(const roll of [0.499,0.5]){
  assert.deepEqual([a.k,a.m,a.h],[37,4,48])
 }
 console.log('Run caps, scaling, costs, movement and group checks passed')
+
+{
+ const w=G.world(),p=G.spawn(w,1),other=G.spawn(w,2)
+ assert.equal(new Set(G.coords.map(([x,y])=>G.at(x,y))).size,625)
+ assert(!G.near(G.at(24,0),G.at(0,1)))
+ assert.equal(G.offset(36,1,0),37)
+ p.q={a:'move',i:37}
+ G.pulse(w)
+ const m=w.tiles[37].m[0]
+ p.q={a:'hit',i:m.id}
+ other.q={a:'move',i:G.offset(36,0,1)}
+ G.pulse(w)
+ assert.equal(other.k,45)
+ assert.equal(p.h,50)
+ assert.equal(m.h,9)
+ G.pulse(w)
+ assert.equal(m.h,4)
+ assert.equal(p.h,48)
+}

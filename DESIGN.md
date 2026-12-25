@@ -20,9 +20,15 @@ The server resolves actions on ticks. Sharing a PvP-enabled tile does not automa
 
 Resolve Fight before Dexterity ordering. It cancels all queued actions for the two players, including movement, dungeon entry or exit, and extraction. Both players then select combat actions and targets. Normal Dexterity and escape rules apply once combat begins. Protected tiles remain safe.
 
-More players can join and choose targets freely. No intended player cap per tile. Escaping takes an action.
+### Parties and encounters
 
-Each actor gets at most one move per global turn. Higher Dexterity resolves first for attacks, skills and movement. At 20 vs 5 Dexterity, the faster player can escape before a slower attack, but cannot act twice. No turn score or extra attacks. Monsters currently have 5 Dexterity. Players win ties against monsters. Player ties follow join order.
+Invite nearby players on the same tile. A party has up to four players and travels as a unit. Its leader queues movement, starts PvP, attempts retreat and extracts the group. Each player chooses their own action and hostile target. When the leader falls or leaves, leadership passes to the next surviving member.
+
+Only one fight can occupy a tile. Lock both sides when it starts, with up to four players per side or up to four mobs against a party. Later arrivals can watch or leave. They cannot attack, loot, join either side or change the roster during combat. The lock ends on defeat, successful escape or loss of an entire side.
+
+Travel resolves every five seconds. Combat replaces the map with a side-on battlefield and resolves every ten seconds. Independent fights and world movement continue concurrently. Exploration uses a centered 9×9 camera. Map or M shows all 25×25 tiles.
+
+Each actor gets at most one move per applicable turn. Higher Dexterity resolves first for attacks, skills and movement. At 20 vs 5 Dexterity, the faster player can escape before a slower attack, but cannot act twice. No turn score or extra attacks. Monsters currently have 5 Dexterity. Players win ties against monsters. Player ties follow join order.
 
 ### Run
 
@@ -38,7 +44,7 @@ Run costs 10 mana and the current move on either outcome. Success retreats to th
 
 Scale linearly on each side of equality. For each 0.1× advantage over the slower actor, subtract 8 percentage points if the enemy is faster or add 2 if the runner is faster. Clamp to 10–90%.
 
-For group playtests, use the fastest living hostile on the tile, regardless of selected target. Ordinary movement cannot bypass combat. The button rounds current odds for display. Resolve using exact odds when the runner acts. If all threats have left, spend no mana and allow normal movement next turn.
+For group playtests, use the fastest living hostile in the encounter, regardless of selected target. Ordinary movement cannot bypass combat. The button rounds current odds for display. Resolve using exact odds when the runner acts. If all threats have left, spend no mana and allow normal movement next turn.
 
 ### Parry and Stun
 
@@ -63,7 +69,7 @@ Start with the unarmored [default skin](STYLEGUIDE.md#player-and-equipment). Eac
 
 ## World
 
-Move between adjacent tiles every few seconds. Danger increases toward the center. The outer boundary may be square or circular. Planned NPC services include teleportation and player tracking.
+Move between adjacent tiles every five seconds. Danger increases toward the center. The outer boundary may be square or circular. Planned NPC services include teleportation and player tracking.
 
 Monsters spawn randomly on tiles and persist on the server between encounters. They stay on their home tile and despawn after 25 minutes without interaction. Enforce mob caps. Exact limits are open.
 

@@ -17,6 +17,8 @@ function pair(tile = 37) {
   // Keep this tile clear of randomly spawning mobs during a duel.
   r.world.tiles[tile].next = now + 60000
   player(r, A).k = player(r, B).k = tile
+  // Fixtures start halfway through a ten-second combat round.
+  r.world.fights=tile===36?{}:{[tile]:{left:[a],right:[b],mob:false,due:1}}
   return r
 }
 
@@ -85,16 +87,19 @@ test('target choice survives reconnect and a repeated intent still hits only onc
   tick(r, now)
   assert.equal(player(r, B).h, 46)
   assert.equal(r.world.tiles[a.k].m[0].h, 9)
-  send(r, A, 'hit', t.m[0].id)
+  assert.equal(send(r, A, 'hit', t.m[0].id),false)
+  send(r,A,'hit',b.id)
   tick(r, now + 5000)
-  assert.equal(r.world.tiles[a.k].m[0].h, 4)
-  assert.equal(player(r, B).h, 46)
+  assert.equal(r.world.tiles[a.k].m[0].h, 9)
+  tick(r, now + 10000)
+  assert.equal(r.world.tiles[a.k].m[0].h, 9)
+  assert.equal(player(r, B).h, 42)
 })
 
 test('initiative resolves a contested drop once, even on replay', () => {
-  const r = pair()
+  const r = pair(36)
   player(r, B).eq[6] = 6
-  r.world.tiles[37].loot.push({bag: [7], body: false, end: now + 300000})
+  r.world.tiles[36].loot.push({bag: [7], body: false, end: now + 300000})
   for (const time of [now, now + 5000]) {
     send(r, A, 'loot')
     send(r, B, 'loot')
@@ -102,7 +107,7 @@ test('initiative resolves a contested drop once, even on replay', () => {
   }
   assert.deepEqual(player(r, A).bag, [])
   assert.deepEqual(player(r, B).bag, [7])
-  assert.equal(r.world.tiles[37].loot.length, 0)
+  assert.equal(r.world.tiles[36].loot.length, 0)
 })
 
 test('death drops carried items only, and a new run keeps the vault', () => {
@@ -148,6 +153,8 @@ test('a disconnect resolves the final turn, then rejects further input until rej
 
 test('extraction is durable across disconnect and stale database reads', () => {
   const r = pair(20)
+  player(r,B).k=36
+  r.world.fights={}
   const a = player(r, A)
   a.bag = [0]
   a.eq[3] = 3
@@ -170,4 +177,69 @@ test('extraction is durable across disconnect and stale database reads', () => {
     assert.equal(player(restored, A).extractions, 1)
     assert.ok(player(restored, A).eq.every(item => item === null))
   }
+})
+
+test('spectator cannot attack, loot or interrupt a mob duel but can leave',()=>{
+ const r=pair()
+ const a=player(r,A), b=player(r,B)
+ const t=r.world.tiles[37]
+ t.m=[{id:1,h:9,d:3},{id:2,h:9,d:9}]
+ r.world.fights[37]={left:[a.id],right:[1],mob:true,due:2}
+ assert.equal(send(r,B,'hit',a.id),false)
+ assert.equal(send(r,B,'hit',1),false)
+ assert.equal(send(r,B,'loot'),false)
+ assert.equal(send(r,A,'hit',2),false)
+ assert(send(r,A,'hit',1))
+ tick(r,now)
+ assert.equal(a.h,50)
+ tick(r,now+5000)
+ assert.deepEqual([a.h,b.h,t.m[0].h,t.m[1].h],[48,50,4,9])
+ assert(send(r,B,'move',36))
+ tick(r,now+10000)
+ assert.equal(b.k,36)
+})
+
+test('four players travel together, fight one locked side, and exclude a fifth',()=>{
+ const r=createRoom(),ids=[]
+ for(let n=0;n<6;n++)ids.push(join(r,'u'+n))
+ for(let n=1;n<=4;n++){
+  assert.equal(send(r,'u0','invite',ids[n]),n<4)
+  assert.equal(send(r,'u'+n,'accept',ids[0]),n<4)
+ }
+ assert.equal(send(r,'u1','move',37),false)
+ r.world.tiles[37].next=now+60000
+ for(const n of [0,4,5])assert(send(r,'u'+n,'move',37))
+ tick(r,now)
+ assert(ids.every(id=>r.world.players[id].k===37))
+ assert(!send(r,'u0','fight',ids[2]))
+ assert(send(r,'u0','fight',ids[4]))
+ tick(r,now+5000)
+ assert.deepEqual(r.world.fights[37].left,ids.slice(0,4))
+ assert(!send(r,'u5','hit',ids[0]))
+ assert(!send(r,'u1','leaveParty'))
+ assert(send(r,'u2','hit',ids[4]))
+ tick(r,now+10000)
+ assert.equal(player(r,'u4').h,50)
+ tick(r,now+15000)
+ assert.equal(player(r,'u4').h,46)
+})
+
+test('two parties fight four on four while a ninth player watches',()=>{
+ const r=createRoom(),ids=[]
+ for(let i=0;i<9;i++)ids.push(join(r,'u'+i))
+ for(const n of [0,4])for(let j=n+1;j<n+4;j++){
+  assert(send(r,'u'+n,'invite',ids[j]))
+  assert(send(r,'u'+j,'accept',ids[n]))
+ }
+ for(const id of ids)r.world.players[id].k=37
+ assert(send(r,'u0','fight',ids[6]))
+ tick(r,now)
+ assert.equal(r.world.fights[37].right.length,4)
+ assert(!send(r,'u8','hit',ids[0]))
+ assert(!send(r,'u1','hit',ids[2]))
+ assert(send(r,'u7','hit',ids[1]))
+ tick(r,now+5000)
+ assert.equal(player(r,'u1').h,50)
+ tick(r,now+10000)
+ assert.equal(player(r,'u1').h,46)
 })
