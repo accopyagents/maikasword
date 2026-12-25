@@ -8,12 +8,14 @@ function paint(){
  $('zone').textContent=['Greenreach','Foxglove Woods','Mossbank','The Hollow','World Core'][d]
  $('coord').textContent=String.fromCharCode(65+p.k%9)+(1+Math.floor(p.k/9))+' · '+(d?'Danger '+d:'Safe')
  $('stats').innerHTML='<div class=row><b>HP</b>'+p.h+' / '+s.hp+'</div><progress value='+p.h+' max='+s.hp+'></progress><div class=row>Mana · +'+s.wis/10+' per turn<span>'+p.m+' / '+s.wis+'</span></div><progress id=mana value='+p.m+' max='+s.wis+'></progress><div class=row><span>Power '+s.pow+'</span><span>Dex '+s.dex+'</span><span>Armor '+s.arm+'</span></div>'
- let choices=t.m.map(x=>[x.id,x.name+' · '+x.h+' HP']).concat(Object.values(world.players).filter(o=>d&&o.h&&o.id!==p.id&&o.k===p.k).map(o=>[o.id,'Ranger '+o.id+' · '+o.h+' HP']))
+ if(p.stun)$('stats').innerHTML+='<b>Stunned · 1 move</b>'
+ let choices=t.m.map(x=>[x.id,x.name+' · '+x.h+' HP'+(x.stun?' · Stunned':'')]).concat(Object.values(world.players).filter(o=>d&&o.h&&o.id!==p.id&&o.k===p.k).map(o=>[o.id,'Ranger '+o.id+' · '+o.h+' HP'+(o.stun?' · Stunned':'')]))
  if(!choices.some(x=>x[0]===target))target=choices[0]?.[0]
  $('targets').innerHTML=choices.map(([i,n])=>btn('target',i,n,i===target?'active':'')).join('')
  $('title').textContent=!p.h?'You fell':choices.length?'Choose a target':'Explore'
- $('actions').innerHTML=!p.h?btn('reset',0,'New run'):((choices.length?btn('hit',target,'Punch · 2')+(p.eq[0]===0?btn('skill',target,'Slash · 5'):'')+btn('run',0,'Run · 10'):'')+(t.loot.length?btn('loot',0,'Loot ('+t.loot.reduce((n,l)=>n+l.bag.length,0)+')'):'')+(G.gates.includes(p.k)&&!t.m.length?btn('bank',0,'Extract'):'')+btn('wait',0,'Wait'))
- $('queued').textContent=p.q?'Queued · '+({move:'Travel to '+String.fromCharCode(65+p.q.i%9)+(1+Math.floor(p.q.i/9)),hit:'Punch',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a]):!p.h?'Your vault is safe.':choices.length?'Choose a move or wait for mana.':'Click a neighboring tile or use arrow keys.'
+ $('actions').innerHTML=!p.h?btn('reset',0,'New run'):((choices.length?btn('hit',target,'Punch · 2')+(p.eq[0]===0?btn('skill',target,'Slash · 5'):'')+btn('parry',target,'Parry · '+p.m+' at risk')+btn('run',0,'Run · 10'):'')+(t.loot.length?btn('loot',0,'Loot ('+t.loot.reduce((n,l)=>n+l.bag.length,0)+')'):'')+(G.gates.includes(p.k)&&!t.m.length?btn('bank',0,'Extract'):'')+btn('wait',0,'Wait'))
+ if(p.h&&p.stun)$('actions').innerHTML=''
+ $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'Queued · '+({move:'Travel to '+String.fromCharCode(65+p.q.i%9)+(1+Math.floor(p.q.i/9)),hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a]):!p.h?'Your vault is safe.':choices.length?'Choose a move or wait for mana.':'Click a neighboring tile or use arrow keys.'
  $('tabs').innerHTML=['Bag','Gear','Vault'].map((n,i)=>btn('tab',i,n+' '+[p.bag.length+'/20',p.eq.filter(x=>x!==null).length+'/12',p.vault.length+'/100'][i],tab===n?'active':'')).join('')
  let item=n=>G.items[n][0]+' · '+G.items[n][2]
  $('panel').innerHTML=tab==='Gear'?p.eq.map((n,i)=>n===null?'<div>'+G.slots[i]+' —</div>':btn('off',i,'Remove '+item(n))).join(''):tab==='Bag'?p.bag.map((n,i)=>'<div>'+btn('equip',i,'Equip '+item(n))+(p.k===36?btn('store',i,'Store'):'')+'</div>').join('')||'Defeat a monster, then choose Loot.':p.k!==36?'Return to camp to access your vault.':p.vault.map((n,i)=>btn('take',i,'Take '+item(n))).join('')||'Extract at a gold gate to save your gear.'
@@ -34,6 +36,7 @@ function send(a,i){
  if(!p)return
  if(a==='tab'){tab=['Bag','Gear','Vault'][i];return paint()}
  if(a==='target'){target=i;return paint()}
+ if(p.h&&p.stun&&!['equip','off','take','store'].includes(a))return
  if(online)return sync(a,i)
  if(a==='reset'&&!p.h)p=G.spawn(world,p.id,p.vault)
  else if(['take','store','equip','off'].includes(a))G.gear(p,a,i)
@@ -49,3 +52,4 @@ else{
  setInterval(()=>{G.step(world);p=world.players[101];deadline=Date.now()+5000;solo()},5000)
 }
 setInterval(()=>{if(world)$('clock').textContent='Turn '+(world.turn+1)+' · '+Math.max(0,(deadline-Date.now())/1000).toFixed(1)+'s'},100)
+

@@ -17,9 +17,9 @@ http.createServer(async(req,res)=>{
  let n=sessions.get(key),p=w.players[n]
  if(a==='reset'&&!p.h)G.spawn(w,n,p.vault)
  else if(['equip','take','store','off'].includes(a))G.gear(p,a,i)
- else if(['hit','run','move','loot','bank','skill','wait'].includes(a)&&Number.isInteger(i))p.q={a,i}
+ else if(['hit','parry','run','move','loot','bank','skill','wait'].includes(a)&&Number.isInteger(i))p.q={a,i}
  let players={}
- for(let o of Object.values(w.players))players[o.id]=o===p?p:{id:o.id,h:o.h,k:o.k}
+ for(let o of Object.values(w.players))players[o.id]=o===p?p:{id:o.id,h:o.h,k:o.k,stun:o.stun}
  res.setHeader('Content-Type','application/json')
  res.end(JSON.stringify({world:{...w,players},id:n,left:end-Date.now()}))
  }catch{res.writeHead(400).end()}

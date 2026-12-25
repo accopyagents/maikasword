@@ -8,9 +8,9 @@ The immediate goal is a standalone Cloudflare Workers Static Assets deployment o
 
 ## Gameplay priorities
 
-- Make the first fight understandable with two moves. Keep PvE worthwhile even on an empty server.
+- Make the first fight understandable with Punch, Run and Parry. Keep PvE worthwhile even on an empty server.
 - Let weapons and five accessories create builds. Preserve classless, level-free progression.
-- Keep Dexterity proportional. Regenerate mana once per global turn. Test 20 Dexterity against 5 with four punches and exactly one mana refill.
+- Dexterity sets initiative only. Test one action each at 20 vs 5 Dex. Parry cancels the first incoming attack and inflicts one move of Stun. On a miss, drain current mana and stun the defender. Refill mana once per global turn.
 - Keep inventory, equipped gear and vault storage separate. Never let death delete banked items or duplicate loot.
 - Protect beginners while leaving room for extreme builds. Treat balance numbers marked for playtesting as adjustable.
 - Use original pixel art. Keep private reference images and credentials out of the repository.

@@ -8,21 +8,28 @@ A live browser RPG on a large pixel-art grid. Start fresh after death, find a we
 |---|---:|---|
 | Power | 5 | Base physical and magic damage is 5. |
 | HP | 50 | Starting health. |
-| Dexterity | 5 | Higher Dexterity acts first and gets proportionally more actions. |
+| Dexterity | 5 | Higher Dexterity acts first. One move per turn. |
 | Armor | 1 | Subtract directly from incoming damage. A 5-point hit deals 4. |
 | Wisdom | 20 | Mana capacity. Restore 10% of capacity each turn, initially 2 mana. |
 
-Everyone spends mana on every move, including warriors. Everyone starts with **Punch** (2 mana) and **Run** (10 mana). Weapons add abilities.
+All characters use mana. Everyone starts with **Punch** (2 mana), **Run** (10 mana) and **Parry** (all current mana at risk). Weapons add abilities.
 
 ## Combat
 
 The server resolves actions on ticks. Players sharing a PvP tile enter combat and select an action and target. More players can join and choose targets freely. No intended player cap per tile. Escaping takes an action.
 
-At 20 Dexterity, a character gets four actions for every one at 5 Dexterity. Higher Dexterity also wins initiative. Keep the rate linear for intermediate values.
+Each actor gets at most one move per global turn. Higher Dexterity resolves first for attacks, skills and movement. At 20 vs 5 Dexterity, the faster player can escape before a slower attack, but cannot act twice. No turn score or extra attacks. Monsters currently have 5 Dexterity. Players win ties against monsters. Player ties follow join order.
 
-Mana restores once per global turn, regardless of action count. At 20 Wisdom, four punches cost 8 mana and restore only 2 at turn end.
+### Parry and Stun
 
-Stun and poison are planned for a later combat pass. Tie resolution, escape odds and minimum damage are playtest decisions.
+Parry is a defensive reaction. It uses the whole move and arms at turn start so it can catch a faster opponent. The prototype requires positive mana and an enemy on the same tile.
+
+- **Success** — The first valid incoming attack is canceled before damage, healing or mana costs. Parry costs zero. The attacker gains **Stun** and skips their next move. Other attackers can still hit.
+- **Miss** — If nobody attacks, drain the defender's current mana and apply **Stun** to the defender. Maximum mana stays unchanged. Waiting, running and attacks without enough mana do not trigger a block.
+- **Stun** — A non-stacking status effect on players and monsters. Skip exactly one subsequent action opportunity, including Run or Parry. Clear the effect automatically. Show it on the affected character and in combat feedback.
+- **Mana** — Survivors regenerate 10% of maximum mana once at turn end, including stunned turns. At 7/20 mana, a successful Parry ends at 9 and a miss ends at 2.
+
+Playtest assumptions include self-stun on a miss, canceling the incoming hit in addition to stunning the next move, and blocking only the first attacker. No Dexterity bonuses apply.
 
 ## Gear and storage
 
@@ -61,16 +68,15 @@ Visit the NPC on their tile outside combat. Show the cost and outcome before con
 
 ## Status effects
 
-Stun and poison are the first planned effects. The rules below are proposals for later playtesting. Apply them to players and monsters.
+Stun is implemented above. The following additional effects are future proposals for players and monsters.
 
 | Effect | Proposed behavior | Reapplication and counterplay |
 | --- | --- | --- |
-| Stun | Cancel the next action within two global turns, including Run. A canceled action costs no mana. | Cannot stack. After cancellation, resist new stuns through the end of the following turn. |
 | Poison | Lose 2 HP through armor at the end of each of the next three global turns. Can kill. | Refresh duration without stacking damage. An antidote consumes one action and clears poison before the damage tick. |
-| Slow | Reduce Dexterity by 25% for the next two turns. Recalculate initiative and action credit at turn start. | Refresh duration only. Preserve fractional action credit. |
+| Slow | Reduce Dexterity by 25% for the next two turns. Recalculate initiative at turn start. | Refresh duration only. |
 | Barrier | Absorb up to 8 damage after armor for two turns. Poison bypasses the barrier. | Keep the larger remaining shield and refresh duration. |
 
-Resolve actions in initiative order, then ongoing damage, deaths and finally the single mana refill for survivors. A poison applied on turn 4 deals damage on turns 5, 6 and 7. Refreshing poison never skips a tick already due. At 20 Dexterity, a stunned player with four punches queued loses one punch, spends 6 mana on the other three and regenerates 2 at 20 Wisdom.
+Resolve actions in initiative order, then ongoing damage, deaths and finally the single mana refill for survivors. A poison applied on turn 4 deals damage on turns 5, 6 and 7. Refreshing poison never skips a tick already due.
 
 Display an icon, remaining turns and stack or shield value beside each affected character. Explain skipped actions and damage in the combat log. Moving or escaping retains effects. Death and successful extraction clear them.
 
@@ -93,9 +99,9 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 
 ## Prototype scope
 
-Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 test map compresses the journey to the center. Five-second turns, one-step movement, automatic repeat attacks within a turn, guaranteed escape if still alive, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
+Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 test map compresses the journey to the center. Five-second turns, one-step movement, guaranteed escape if still alive, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
 
-The private Cloudflare preview runs solo in the browser. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Only attacks repeat with Dexterity. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Occupied inner tiles can spawn up to three monsters depending on depth, with a world cap of 48. Occupancy currently refreshes the inactivity timer.
+The earlier private preview may lag behind GitHub. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Dexterity affects order only. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Occupied inner tiles can spawn up to three monsters depending on depth, with a world cap of 48. Occupancy currently refreshes the inactivity timer.
 
 Camp allows direct deposits, so extraction is optional in the prototype. Playtest whether to restrict deposits to gates before introducing a persistent economy.
 

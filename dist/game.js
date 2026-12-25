@@ -7,7 +7,7 @@ const depth=k=>4-Math.max(Math.abs(k%9-4),Math.abs(Math.floor(k/9)-4))
 const near=(a,b)=>Number.isInteger(b)&&b>=0&&b<81&&Math.abs(a%9-b%9)+Math.abs(Math.floor(a/9)-Math.floor(b/9))===1
 function world(){return {turn:0,players:{},tiles:Array.from({length:81},()=>({m:[],loot:[],last:0,next:0})),id:0}}
 function spawn(w,id,vault=[]){
- return w.players[id]={id,k:36,h:50,m:20,eq:Array(12).fill(null),bag:[],vault,credit:0,q:null,log:['Travel east to face your first slime.']}
+ return w.players[id]={id,k:36,h:50,m:20,eq:Array(12).fill(null),bag:[],vault,stun:0,q:null,log:['Travel east to face your first slime.']}
 }
 function stats(p){
  let s={pow:5,dex:5,hp:50,arm:1,wis:20,heal:0,storm:false}
@@ -41,11 +41,45 @@ function step(w,now=Date.now()){
  if(!t.h){drop(t.k,t.bag.concat(t.eq.filter(i=>i!=null)),true);t.bag=[];t.eq.fill(null);log(t,'Fallen. Your body lasts five minutes.')}
  }
  for(let t of w.tiles){t.loot=t.loot.filter(l=>l.end>now);if(now-t.last>=1500000)t.m=[]}
+ const guards=new Set(), events=[]
+ function schedule(x,k,q){
+  delete x.credit // Retire bonus actions from older saves.
+  if(x.stun){
+   x.stun=0
+   if(x.eq)log(x,'Stun consumed this move.')
+   return
+  }
+  events.push({x,k,q,dex:x.eq?stats(x).dex:5})
+ }
+ function block(defender,attacker){
+  if(!guards.delete(defender))return false
+  attacker.stun=1
+  log(defender,'Parried! Attack canceled. Attacker stunned for one move.')
+  if(attacker.eq)log(attacker,'Parried! Stunned for your next move.')
+  return true
+ }
  for(let p of ps){
- if(!p.h)continue
- let s=stats(p),k=p.k,t=w.tiles[k],q=p.q||{},a=q.a,i=q.i
- p.q=null;p.credit+=s.dex
- let count=Math.floor(p.credit/5);p.credit%=5
+  const q=p.q||{}, t=w.tiles[p.k]
+  p.q=null
+  if(!p.stun&&q.a==='parry'){
+   const foe=t.m.find(x=>x.id===q.i)||ps.find(x=>x!==p&&x.k===p.k&&depth(p.k)&&x.id===q.i)
+   if(foe&&p.m>0)guards.add(p)
+   else log(p,'Parry needs mana and a nearby enemy.')
+  }
+  schedule(p,p.k,q)
+ }
+ w.tiles.forEach((t,k)=>{if(ps.some(p=>p.k===k))for(let x of t.m)schedule(x,k,null)})
+ events.sort((a,b)=>b.dex-a.dex)
+
+ for(const {x:p,k,q} of events){
+  if(!p.h)continue
+  if(!q){
+   const victim=ps.find(o=>o.k===k&&o.h&&w.players[o.id]===o)
+   if(victim&&!block(victim,p))hit(victim,p.d)
+   continue
+  }
+  const s=stats(p),t=w.tiles[k],a=q.a,i=q.i
+
  if(a==='move'&&near(k,i)){
  if(t.m.length)log(p,'Use Run to leave combat.')
  else p.k=i
@@ -64,12 +98,12 @@ function step(w,now=Date.now()){
  log(p,'Vault too full.')
  }
  if(a==='hit'||a==='skill'){
- let mob=t.m.find(x=>x.id===i),target=ps.find(x=>x.id===i&&x!==p&&x.k===k&&depth(k)>0)
+ let mob=t.m.find(x=>x.id===i),target=ps.find(x=>w.players[x.id]===x&&x.id===i&&x!==p&&x.k===k&&depth(k)>0)
  let cost=a==='hit'?2:5
  if(a==='skill'&&p.eq[0]!==0)continue
- for(let j=0;j<count;j++){
- if(!(mob||target)?.h){if(!j)log(p,'Target unavailable.');break}
- if(p.m<cost){log(p,'Out of mana.');break}
+ if(!(mob||target)?.h){log(p,'Target unavailable.');continue}
+ if(p.m<cost){log(p,'Out of mana.');continue}
+ if(target&&block(target,p))continue
  p.m-=cost;let d=s.pow*(cost===5?2:1)
  p.h=Math.min(s.hp,p.h+s.heal)
  if(target)hit(target,d)
@@ -78,8 +112,17 @@ function step(w,now=Date.now()){
  if(!x.h){let n=Math.floor(Math.random()*items.length);drop(k,[n]);log(p,x.name+' dropped '+items[n][0]);t.m.splice(t.m.indexOf(x),1);t.next=now+60000}
  }
  }
- }
  if(p.k!==k)p.prev=k
+ }
+ for(const p of guards){
+  if(!p.h)continue
+  p.m=0
+  p.stun=1
+  log(p,'Parry missed. Mana drained. Stunned for one move.')
+ }
+ for(const p of ps){
+ if(!p.h||w.players[p.id]!==p)continue
+ const s=stats(p)
  p.m=Math.min(s.wis,p.m+s.wis/10)
  }
  let total=w.tiles.reduce((n,t)=>n+t.m.length,0)
@@ -87,7 +130,7 @@ function step(w,now=Date.now()){
  let t=w.tiles[k],here=ps.filter(p=>p.k===k&&p.h&&w.players[p.id]===p)
  if(!here.length||!depth(k))continue
  let d=depth(k)
- for(let x of t.m){let p=here.find(p=>p.h);if(p)hit(p,x.d)}
+
  if(now>=t.next&&total<48&&t.m.length<Math.min(3,d)&&(!t.m.length||Math.random()<.14)){
  let h=[0,9,15,22,32][d]
  t.m.push({id:++w.id,h,max:h,name:['','Slime','Wolf','Wraith','Ogre'][d],d:d*2+1});total++;t.next=now+20000
