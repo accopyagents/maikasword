@@ -11,6 +11,7 @@ The immediate goal is a standalone Cloudflare Workers Static Assets deployment o
 - Make the first fight understandable with Punch, Run and Parry. Keep PvE worthwhile even on an empty server.
 - Let weapons and five accessories create builds. Preserve classless, level-free progression.
 - Dexterity sets initiative only. Test one action each at 20 vs 5 Dex. Parry cancels the first incoming attack and inflicts one move of Stun. On a miss, drain current mana and stun the defender. Refill mana once per global turn.
+- Test Run at equal Dexterity (50%), against 1.5× Dex (10% floor) and with 3× Dex (90% ceiling). Failure consumes 10 mana and the current action only.
 - Keep inventory, equipped gear and vault storage separate. Never let death delete banked items or duplicate loot.
 - Protect beginners while leaving room for extreme builds. Treat balance numbers marked for playtesting as adjustable.
 - Use original pixel art. Keep private reference images and credentials out of the repository.

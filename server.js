@@ -19,7 +19,7 @@ http.createServer(async(req,res)=>{
  else if(['equip','take','store','off'].includes(a))G.gear(p,a,i)
  else if(['hit','parry','run','move','loot','bank','skill','wait'].includes(a)&&Number.isInteger(i))p.q={a,i}
  let players={}
- for(let o of Object.values(w.players))players[o.id]=o===p?p:{id:o.id,h:o.h,k:o.k,stun:o.stun}
+ for(let o of Object.values(w.players))players[o.id]=o===p?p:{id:o.id,h:o.h,k:o.k,stun:o.stun,dex:G.stats(o).dex}
  res.setHeader('Content-Type','application/json')
  res.end(JSON.stringify({world:{...w,players},id:n,left:end-Date.now()}))
  }catch{res.writeHead(400).end()}

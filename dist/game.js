@@ -32,7 +32,20 @@ function gear(p,a,i){
  if(a==='off'&&i<12&&p.eq[i]!=null&&p.bag.length<20){p.bag.push(p.eq[i]);p.eq[i]=null}
  let s=stats(p);p.h=Math.min(s.hp,p.h);p.m=Math.min(s.wis,p.m)
 }
-function step(w,now=Date.now()){
+// Percentage points per extra multiple of the slower actor's Dex.
+function escapeChance(runner,enemy){
+ return runner>=enemy
+  ? Math.min(90,50+20*(runner/enemy-1))
+  : Math.max(10,50-80*(enemy/runner-1))
+}
+function runOdds(w,p){
+ let fastest=w.tiles[p.k].m.some(x=>x.h>0)?5:0
+ if(depth(p.k))for(const o of Object.values(w.players)){
+  if(o.id!==p.id&&o.h>0&&o.k===p.k)fastest=Math.max(fastest,o.eq?stats(o).dex:o.dex)
+ }
+ return fastest?escapeChance(stats(p).dex,fastest):null
+}
+function step(w,now=Date.now(),roll=Math.random){
  w.turn++
  let ps=Object.values(w.players).filter(p=>p.h>0).sort((a,b)=>stats(b).dex-stats(a).dex)
  function drop(k,bag,body=false){w.tiles[k].loot.push({bag,body,end:now+300000})}
@@ -81,11 +94,18 @@ function step(w,now=Date.now()){
   const s=stats(p),t=w.tiles[k],a=q.a,i=q.i
 
  if(a==='move'&&near(k,i)){
- if(t.m.length)log(p,'Use Run to leave combat.')
+ if(runOdds(w,p)!==null)log(p,'Use Run to leave combat.')
  else p.k=i
  }
  if(a==='run'){
- if(p.m>=10){p.m-=10;p.k=p.prev??36;log(p,'Escaped.')}else log(p,'Need 10 mana.')
+ const chance=runOdds(w,p)
+ if(chance===null)log(p,'No enemies left. Move normally.')
+ else if(p.m<10)log(p,'Need 10 mana.')
+ else {
+  p.m-=10
+  if(roll()<chance/100){p.k=p.prev??36;log(p,'Escaped.')}
+  else log(p,'Escape failed. Lost this move.')
+ }
  }
  if(a==='loot'){
  for(let l of t.loot)p.bag.push(...l.bag.splice(0,20-p.bag.length))
@@ -138,6 +158,6 @@ function step(w,now=Date.now()){
  t.last=now
  }
 }
-return {world,spawn,step,gear,stats,items,slots,depth,near,gates}
+return {escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
 })()
 if(typeof module!=='undefined')module.exports=Game

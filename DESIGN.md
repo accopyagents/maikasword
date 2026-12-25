@@ -20,6 +20,22 @@ The server resolves actions on ticks. Players sharing a PvP tile enter combat an
 
 Each actor gets at most one move per global turn. Higher Dexterity resolves first for attacks, skills and movement. At 20 vs 5 Dexterity, the faster player can escape before a slower attack, but cannot act twice. No turn score or extra attacks. Monsters currently have 5 Dexterity. Players win ties against monsters. Player ties follow join order.
 
+### Run
+
+Run costs 10 mana and the current move on either outcome. Success retreats to the previous tile. Failure leaves you exposed on the same tile. You can act again next turn. Normal end-of-turn mana recovery still applies.
+
+| Relative Dexterity | Escape chance |
+| --- | ---: |
+| Enemy has at least 1.5× your Dex | 10% |
+| Enemy has 1.25× your Dex | 30% |
+| Equal | 50% |
+| You have 2× enemy Dex | 70% |
+| You have at least 3× enemy Dex | 90% |
+
+Scale linearly on each side of equality. For each 0.1× advantage over the slower actor, subtract 8 percentage points if the enemy is faster or add 2 if the runner is faster. Clamp to 10–90%.
+
+For group playtests, use the fastest living hostile on the tile, regardless of selected target. Ordinary movement cannot bypass combat. The button rounds current odds for display. Resolve using exact odds when the runner acts. If all threats have left, spend no mana and allow normal movement next turn.
+
 ### Parry and Stun
 
 Parry is a defensive reaction. It uses the whole move and arms at turn start so it can catch a faster opponent. The prototype requires positive mana and an enemy on the same tile.
@@ -99,7 +115,7 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 
 ## Prototype scope
 
-Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 test map compresses the journey to the center. Five-second turns, one-step movement, guaranteed escape if still alive, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
+Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 test map compresses the journey to the center. Five-second turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
 
 The earlier private preview may lag behind GitHub. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Dexterity affects order only. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Occupied inner tiles can spawn up to three monsters depending on depth, with a world cap of 48. Occupancy currently refreshes the inactivity timer.
 

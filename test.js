@@ -72,3 +72,30 @@ function duel(){
  assert.deepEqual([a.h,b.h,a.credit],[0,4,undefined])
 }
 console.log('Parry, stun expiry, crowd combat and initiative passed')
+
+for(const [r,e,pct] of [[5,15,10],[10,15,10],[20,25,30],[5,5,50],[15,10,60],[10,5,70],[15,5,90],[20,5,90]])
+ assert.equal(G.escapeChance(r,e),pct)
+for(const roll of [0.499,0.5]){
+ const {w,a}=duel()
+ a.m=10;a.prev=36;a.q={a:'run'}
+ G.step(w,Date.now(),()=>roll)
+ assert.deepEqual([a.k,a.m,a.stun],[roll<0.5?36:37,2,0])
+}
+{
+ const {w,a,b}=duel()
+ a.m=20;a.q={a:'move',i:36}
+ G.step(w);assert.equal(a.k,37)
+ w.tiles[37].m.push({id:1,h:9,d:3})
+ assert.equal(G.runOdds(w,a),50)
+ b.eq[6]=6
+ assert.equal(G.runOdds(w,a),10)
+ a.q={a:'run'}
+ G.step(w,Date.now(),()=>0.11)
+ assert.deepEqual([a.k,a.m,a.h],[37,12,50])
+ b.k=36
+ assert.equal(G.runOdds(w,a),50)
+ a.q={a:"run"}
+ G.step(w,Date.now(),()=>0.6)
+ assert.deepEqual([a.k,a.m,a.h],[37,4,48])
+}
+console.log('Run caps, scaling, costs, movement and group checks passed')
