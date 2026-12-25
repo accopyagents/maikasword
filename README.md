@@ -1,10 +1,10 @@
 # MaikaSword
 
-[Play Greenreach](https://maikasword.aaronchencopy2.workers.dev) in solo mode or choose Play online. Create an account, confirm your email, then sign in. Solo saves stay in the current browser. Online characters start fresh. Leaving a fight resolves one last turn.
+[Play Greenreach](https://maikasword.aaronchencopy2.workers.dev) with a generated guest login, an existing email account or solo play. Google appears when enabled in Supabase. Solo saves stay in the current browser. Online characters start fresh. Leaving a fight resolves one last turn.
 
 ## Deployment
 
-Cloudflare builds main using npx wrangler deploy. The Worker requires a production SAVE_TOKEN secret matching the private credential in Supabase. See ARCHITECTURE.md. Run node test.js and node online.test.mjs before deploying. Never upload secrets to Git.
+Cloudflare builds main using npx wrangler deploy. The Worker saves characters in Durable Object storage by default. To enable PostgreSQL sync, set a production SAVE_TOKEN secret matching the private credential in Supabase. See ARCHITECTURE.md. Run node test.js and node online.test.mjs before deploying. Never upload secrets to Git.
 
 ## Play and test
 

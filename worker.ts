@@ -2,7 +2,7 @@ import {createRoom, join, leave, act, tick, view} from './room.mjs'
 
 const base='https://mihknimofaneigopbznv.supabase.co'
 const apikey='sb_publishable_BL-z5Fyq05AVd8v81G3y_w_XS6yevVx'
-interface Env { WORLD: DurableObjectNamespace; SAVE_TOKEN: string }
+interface Env { WORLD: DurableObjectNamespace; SAVE_TOKEN?: string }
 type Peer = {uid?:string; expires:number; loading?:boolean; turn?:number; count?:number}
 
 export default {
@@ -10,7 +10,6 @@ export default {
     const url=new URL(req.url)
     if (url.pathname!=='/world') return new Response('Not found',{status:404})
     if (req.headers.get('Origin')!==url.origin) return new Response('Forbidden',{status:403})
-    if (!env.SAVE_TOKEN) return new Response('Online saves unavailable',{status:503})
     if (req.headers.get('Upgrade')?.toLowerCase()!=='websocket') return new Response('WebSocket required',{status:426})
     return env.WORLD.get(env.WORLD.idFromName('greenreach')).fetch(req)
   }
@@ -46,6 +45,18 @@ export class Greenreach {
     })
   }
   private async sync(player:string,snapshot:unknown=null) {
+    const storage=this.ctx.storage
+    const key='character:'+player
+    const local=await storage.get<{revision:number}>(key)
+    if (!this.env.SAVE_TOKEN) {
+      if (!snapshot) return local ?? {revision:0}
+      const state=snapshot as {revision:number}
+      if (local && local.revision>=state.revision) return local
+      await storage.put(key,state)
+      return state
+    }
+    // When cloud sync is configured, import any durable local save on first join.
+    if (!snapshot && local) snapshot=local
     const res=await fetch(base+'/rest/v1/rpc/maika_sync',{
       method:'POST',headers:{apikey,'Content-Type':'application/json'},
       body:JSON.stringify({player,credential:this.env.SAVE_TOKEN,snapshot}),
@@ -54,6 +65,7 @@ export class Greenreach {
     if (!res.ok) throw Error()
     const saved=await res.json<{revision:number}>()
     if (!saved || !Number.isSafeInteger(saved.revision)) throw Error()
+    if (local && saved.revision>=local.revision) await storage.delete(key)
     return saved
   }
   private peers() {
