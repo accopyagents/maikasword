@@ -2,6 +2,10 @@
 
 Read [DESIGN.md](DESIGN.md) before changing gameplay and [ARCHITECTURE.md](ARCHITECTURE.md) before changing networking or deployment. Follow the owner's latest decisions and update the relevant document when a rule changes. Keep proposals separate from implemented features.
 
+## Current handoff
+
+The immediate goal is a standalone Vercel deployment of the existing solo game. Read the release status in [README.md](README.md) first. Leave multiplayer and new features for later. The owner prefers short updates. The original art reference is private and described in DESIGN.md.
+
 ## Gameplay priorities
 
 - Make the first fight understandable with two moves. Keep PvE worthwhile even on an empty server.
