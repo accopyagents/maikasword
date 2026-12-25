@@ -15,9 +15,9 @@ The [private preview](https://maikasword-meadow.leisurelyorbit17.chatgpt.site) s
 
 For a solo release, test the source, publish only the contents of `dist/` as static assets and verify the deployed page. Keep hosting credentials and personal project configuration outside GitHub. The local server is for development. It has no durable storage or production identity checks.
 
-## Proposed multiplayer milestone
+## Future multiplayer option (deferred)
 
-Start with one small shared world. Keep the existing browser client and move authority to a TypeScript Cloudflare Worker with a Durable Object per world. Use WebSockets for actions and updates, and SQLite-backed storage for world state and vaults. No Vercel deployment is required for this plan.
+Start with one small shared world. Keep the existing browser client and move authority to a TypeScript Cloudflare Worker with a Durable Object per world. Use WebSockets for actions and updates, and SQLite-backed storage for world state and vaults. The solo frontend can remain on Vercel independently of the future multiplayer backend.
 
 1. Authenticate players and bind each connection to one character. Send only visible world state and the owner's private inventory.
 2. Schedule five-second global turns while active. Queue actions by player and turn ID. Resolve each turn once and send a snapshot after reconnects.
