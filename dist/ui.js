@@ -16,34 +16,40 @@ $('squad').onclick=()=>openDrawer('party')
 $('closePanel').onclick=$('closeBag').onclick=()=>openDrawer('')
 let wide=false,battle=null,watching=false
 scenery($('sky').getContext('2d'))
-let walking=null,lastTap=null,walkTurn=-1,cancelTap=null
+let walking=null,walkTurn=-1,held=null
+function releaseDirection(source){
+ if(!held||source!=null&&source!==held.source)return
+ clearTimeout(held.timer)
+ held=null
+}
 function stopWalking(){
- walking=lastTap=null
+ releaseDirection()
+ walking=null
  if(p)delete p.walkTo
 }
-function direction(k){
- if(!G.near(p.k,k)||!G.allowed(world,p,'move',k)||p.stun)return
+function direction(k,source){
+ if(!G.near(p.k,k))return
  const [x,y]=G.coords[p.k],[u,v]=G.coords[k],dx=u-x,dy=v-y
- const now=Date.now(),same=d=>d&&d.dx===dx&&d.dy===dy
- if(same(cancelTap)&&now-cancelTap.time<330)return
- cancelTap=null
- if(same(walking)){
-  cancelTap={dx,dy,time:now}
+ if(walking?.dx===dx&&walking.dy===dy){
   stopWalking()
+  p.q=null
   send('wait',0)
   paint()
   return
  }
- const repeat=same(lastTap)&&now-lastTap.time<=330
+ if(!G.allowed(world,p,'move',k)||p.stun||!p.h)return
  stopWalking()
- lastTap={dx,dy,time:now}
- if(repeat&&!world.fights?.[p.k]){
-  walking={dx,dy}
-  walkTurn=world.turn
-  p.walkTo=k
- }
  send('move',k)
- paint()
+ if(world.fights?.[p.k])return
+ const started=world.turn
+ held={source,timer:setTimeout(()=>{
+  held=null
+  if(!ready||!p||preparing||wide||battle||drawer)return
+  walking={dx,dy}
+  walkTurn=started
+  advanceWalk()
+  paint()
+ },400)}
 }
 function advanceWalk(){
  if(!walking)return
@@ -95,6 +101,7 @@ function paint(){
  lastCamp=atCamp
  if(battle&&!wasBattle||!p.h)drawer=''
  if(battle||!p.h)wide=false
+ updateClock()
  board.className=preparing?'prep':battle?'battle':wide?'wide':'fieldView'
  $('inventory').hidden=!preparing&&drawer!=='bag'
  $('profile').hidden=$('deploy').hidden=!preparing
@@ -157,7 +164,7 @@ function paint(){
  }
  $('actions').innerHTML=actions
  if(p.h&&p.stun)$('actions').innerHTML=''
- $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Return to camp to start again.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Select an adjacent tile or use the arrow keys.'
+ $('queued').textContent=p.h&&p.stun?'Stunned · Next move skipped. Mana still regenerates.':p.q?'✓ Queued · '+({move:'Travel to '+(p.q.a==='move'?G.label(p.q.i):''),fight:'Start fight',hit:'Punch',parry:'Parry · Block the first attacker for free. Miss and lose all mana. Loser skips one move.',skill:'Slash',bank:'Extract',run:'Run',wait:'Wait',loot:'Loot'}[p.q.a])+(['hit','skill'].includes(p.q.a)?' → '+(choices.find(([id])=>id===p.q.i)?.[1]||'target'):''):!p.h?'Return to camp to start again.':choices.length?'Choose a move. The round resolves when everyone is ready.':f?'Wait for the fight to finish or leave the tile.':!leader?'Your party leader controls travel.':wide?'Press M to return to your ranger.':'Tap to step · Hold a tile or direction key to walk.'
  $('queued').classList.toggle('walking',!!walking)
  if(walking)$('queued').textContent='Auto-walk '+(walking.dx===1?'→':walking.dx===-1?'←':walking.dy===1?'↓':'↑')+' · Tap again to stop'
  if(p.q?.a==='loot'){
@@ -185,14 +192,23 @@ function send(a,i,extra={}){
 document.onclick=e=>{let {a,i}=e.target.dataset;if(a)send(a,Number(i))}
 $('atlas').onclick=()=>{if(p?.h&&!battle&&!preparing){drawer='';wide=!wide;paint()}}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-$('map').onclick=e=>{
+const travelMap=$('map')
+travelMap.oncontextmenu=e=>e.preventDefault()
+travelMap.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return
  if(!p||wide||battle||preparing||drawer)return
  const b=e.target.getBoundingClientRect(),size=Math.min(b.width,b.height)
  const scale=Math.min(b.width/e.target.width,b.height/e.target.height)
  const tile=delta=>Math.floor(delta/(42*scale)+.5)
  const k=G.offset(p.k,tile(e.clientX-b.left-b.width/2),tile(e.clientY-b.top-b.height/2))
- direction(k)
+ if(!G.near(p.k,k))return
+ e.preventDefault()
+ travelMap.setPointerCapture(e.pointerId)
+ direction(k,e.pointerId)
 }
+travelMap.onpointerup=travelMap.onpointercancel=travelMap.onlostpointercapture=e=>releaseDirection(e.pointerId)
+document.onkeyup=e=>releaseDirection(e.key.toLowerCase())
+window.addEventListener('blur',()=>releaseDirection())
 document.onkeydown=e=>{
  if(!p||e.ctrlKey||e.metaKey||e.altKey)return
  const key=e.key.toLowerCase()
@@ -205,7 +221,7 @@ document.onkeydown=e=>{
  if(!dir||wide||battle||e.repeat)return
  e.preventDefault()
  const k=G.offset(p.k,...dir)
- direction(k)
+ direction(k,key)
 }
 let ready=false,socket,session,retryTimer,refreshTimer,watchdog
 let attempt=0,generation=0
@@ -417,11 +433,26 @@ else{
   else lobby()
  }
 }
-setInterval(()=>{
+function updateClock(){
  if(!world)return
+ const el=$('clock')
  const ms=battle?.ends?battle.ends-clockOffset-Date.now():deadline-Date.now()+(battle?(battle.due-world.turn-1)*5000:0)
- $('clock').textContent=preparing?'Base camp':(battle?'Combat':'World')+' · '+Math.max(0,ms/1000).toFixed(1)+'s'
-},100)
+ if(preparing||battle){
+  el.textContent=preparing?'Base camp':'Combat · '+Math.max(0,ms/1000).toFixed(1)+'s'
+  return
+ }
+ // Hold the last frame until the server acknowledges the next world turn.
+ const frame=Math.max(1,Math.min(5,Math.ceil(ms/1000)))
+ if(el.firstElementChild?.dataset.frame===String(frame))return
+ const icon=document.createElement('canvas')
+ icon.width=56;icon.height=32
+ icon.dataset.frame=String(frame)
+ icon.setAttribute('role','img')
+ icon.setAttribute('aria-label','World turn in '+frame+(frame===1?' second':' seconds'))
+ drawClock(icon.getContext('2d'),frame)
+ el.replaceChildren(icon)
+}
+setInterval(updateClock,50)
 
 function restoreGuest(){
  session=JSON.parse(sessionStorage.getItem('maisword.claim')||'null')

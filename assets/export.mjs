@@ -29,7 +29,7 @@ function sheet(file,width,height,draw){
 }
 const helpers=map.slice(map.indexOf('function box'),map.indexOf(' if(portrait){'))
 const tiles=map.split('\n').filter(line=>/if\(k===36\)|if\(Game.gates.includes\(k\)\)|if\(t.loot.length\)/.test(line)).join('\n')
-const art=vm.runInNewContext(helpers+'\n'+map.slice(map.indexOf('function scenery'))+'\nfunction tile(x,y,k){const Game={gates:[20]},t={loot:k===1?[{bag:[1]}]:[]};'+tiles+'}\n;({tree,hero,monster,spiral,scenery,tile,drawItem})',{c})
+const art=vm.runInNewContext(helpers+'\n'+map.slice(map.indexOf('function scenery'))+'\nfunction tile(x,y,k){const Game={gates:[20]},t={loot:k===1?[{bag:[1]}]:[]};'+tiles+'}\n;({tree,hero,monster,spiral,scenery,tile,drawItem,drawClock})',{c})
 sheet('rangers.svg',378,42,()=>{
  for(let i=0;i<9;i++){
   const eq=Array(12).fill(null)
@@ -43,6 +43,7 @@ sheet('monsters.svg',168,42,()=>['Slime','Wolf','Wraith','Ogre'].forEach((name,i
 sheet('world.svg',210,42,()=>{
  art.tree(11,11);art.tile(47,7,36);art.tile(82,1,20);art.tile(112,-13,1);art.spiral(188,20)
 })
+sheet('countdown.svg',280,32,()=>{for(let i=0;i<5;i++)art.drawClock(c,5-i,i*56)})
 sheet('items.svg',180,12,()=>{for(let n=0;n<15;n++)art.drawItem(c,n,n*12)})
 sheet('landscape.svg',384,224,()=>art.scenery(c))
 const rows=ui.match(/const font=\[(.*?)\]/)[1].replaceAll("'","").split(',')

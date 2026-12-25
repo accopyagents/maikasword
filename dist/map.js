@@ -213,3 +213,45 @@ function drawItem(c,n,x=0){
   if(v!=='.'){c.fillStyle=colors[v];c.fillRect(x+i+1,y+1,1,1)}
  }))
 }
+
+// Winged turn medallion. Five frames share a 56 × 32 pixel grid.
+function drawClock(c,n,offset=0){
+ const glyph=['','00110/01110/10110/00110/00110/00110/11111',
+ '11110/00011/00011/01110/11000/11000/11111',
+ '11110/00011/00011/01110/00011/00011/11110',
+ '11011/11011/11011/11111/00011/00011/00011',
+ '11111/11000/11000/11110/00011/00011/11110'][n]
+ const ink='#071520',bronze='#985126',gold='#e6a749',shine='#fff2aa'
+ const hot=n===1,accent=hot?'#ff643b':n===2?'#ffb83d':'#4ce3cd'
+ function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(offset+x,y,w,h)}
+ function pair(x,y,w,h,col){rect(x,y,w,h,col);rect(56-x-w,y,w,h,col)}
+ // Layered feathers and enamel tips.
+ for(let i=2;i>=0;i--){
+  const x=i*3,y=6+i*5
+  for(let j=0;j<5;j++){
+   pair(x+j,y+j,19-x-j,3,ink)
+   pair(x+j+1,y+j,17-x-j,1,j===0?shine:j===1?gold:bronze)
+  }
+  pair(x+4,y+2,13-x,1,i===0?accent:'#387e82')
+ }
+ for(const [r,col] of [[15,ink],[14,bronze],[13,gold],[12,shine],[11,ink],[10,'#20505a'],[9,hot?'#59293a':'#102c3a']]){
+  for(let y=-r;y<=r;y++){
+   const w=Math.min(r+1,Math.floor(r*1.42)-Math.abs(y)+1)
+   rect(28-w,15+y,w*2,1,col)
+  }
+ }
+ for(const x of [14,41]){
+  rect(x-1,13,3,5,ink);rect(x-2,14,5,3,ink)
+  rect(x-1,15,3,1,accent);rect(x,14,1,3,shine)
+ }
+ for(const dy of [1,0])glyph.split('/').forEach((row,y)=>[...row].forEach((v,x)=>{
+  if(v==='1')rect(23+x*2,7+y*2+dy,2,2,dy?'#934727':y<2?'#fffde6':y<5?shine:hot?'#ff7547':'#ffcb58')
+ }))
+ rect(17,23,22,5,ink)
+ for(let i=0;i<5;i++){
+  const x=18+i*4
+  rect(x,24,3,3,i<n?accent:'#31505a')
+  if(i<n)rect(x,24,2,1,'#ffffda')
+ }
+ rect(26,1,4,3,ink);rect(27,1,2,2,accent)
+}

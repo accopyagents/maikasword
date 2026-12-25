@@ -8,7 +8,7 @@
 
 Continue with Google or generate a temporary guest. Choose an available username. Logging out leaves a vulnerable, inactive character on the tile for up to five minutes before death. Guests can claim their progress with Google before leaving. Guest accounts expire after three minutes offline.
 
-Double-tap a direction to walk continuously. Tap it again to stop. Cyan marks the next step. Choose one ground item each turn outside battle. Prep has square slots for gear, bag and vault. In the field, press B for gear and bag.
+Hold a direction key or adjacent tile for 400 ms to walk continuously. Tap it again to stop. Cyan marks the next step. Choose one ground item each turn outside battle. Prep has square slots for gear, bag and vault. In the field, press B for gear and bag.
 
 ## Deployment
 

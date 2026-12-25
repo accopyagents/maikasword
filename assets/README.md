@@ -12,6 +12,10 @@ Each row reads left to right. The first three sheets use transparent 42 × 42 ce
 
 **[Rangers](rangers.svg)** · Default, Sunblade, Buckler, Oak helm, Mail, Swift boots, combined loadout. These are equipment previews. Breeches and Gauntlets occupy frames 7 and 8.
 
+![World countdown](countdown.svg)
+
+**[World timer](countdown.svg)** · Five 56 × 32 sprites in order from 5 to 1. One frame per second, with a matching number of lit pips.
+
 ![Items](items.svg)
 
 **[Items](items.svg)** · Twelve 12 × 12 icons in game item ID order, then Mana, Dexterity and HP. Power uses the Sunblade and Armor uses the Buckler. Gear, bag and vault share these icons.
