@@ -2,6 +2,11 @@ import G from './dist/game.js'
 
 export function expandRoom(r){ G.expand(r.world) }
 
+export function prepareWorld(r,now=Date.now()){
+ G.expire(r.world,now)
+ G.populate(r.world,now)
+}
+
 export function createRoom() {
   return {world:G.world(), users:{}, departing:{}, pending:{}, next:0, deadline:0}
 }

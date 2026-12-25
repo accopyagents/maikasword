@@ -108,7 +108,14 @@ function tree(x,y,d){
  if(k===36)sprite(x+2,y+2,['....a....','...aba...','..abbba..','.abbbbba.','accccccca','.deeeded.','.deddded.','.deddded.'],{a:'#74383a',b:'#de6535',c:'#81392a',d:'#614637',e:'#fff4ba'},3)
  if(Game.gates.includes(k))sprite(x+12,y+9,['...a...','..aba..','.abcba.','abcccba','.abcba.','..aba..','...a...'],{a:'#623b34',b:'#ffc444',c:'#ffffac'},3)
 
-  if(t.m.length)monster(x+9,y+9,t.m[0])
+  if(t.m.length){
+   monster(x+9,y+9,t.m[0])
+   if(t.m.length>1){
+    box(x+28,y+2,13,13,'#431d2d')
+    c.fillStyle='#ffe5a0';c.font='bold 11px monospace';c.textAlign='center'
+    c.fillText(String(t.m.length),x+34,y+12)
+   }
+  }
   if(t.loot.length){box(x+29,y+29,11,10,'#533326');box(x+30,y+30,9,4,'#ffda55')}
   if(Object.values(w.players).some(o=>o.id!==p.id&&o.h&&o.k===k))box(x+2,y+30,9,9,'#8b35ce')
   box(x,y,42,1,'#22312145');box(x,y,1,42,'#22312145')

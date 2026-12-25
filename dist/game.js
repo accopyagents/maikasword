@@ -32,7 +32,7 @@ function expand(w){
 }
 function world(){return expand({turn:0,players:{},tiles:[],id:0})}
 function spawn(w,id,vault=[]){
- return w.players[id]={id,k:36,h:50,m:20,eq:Array(12).fill(null),bag:[],vault,stun:0,q:null,log:['Travel east to face your first slime.']}
+ return w.players[id]={id,k:36,h:50,m:20,eq:Array(12).fill(null),bag:[],vault,stun:0,q:null,log:['Step onto a monster marker to fight.']}
 }
 function stats(p){
  let s={pow:5,dex:5,hp:50,arm:1,wis:20,heal:0,storm:false}
@@ -126,14 +126,63 @@ function encounters(w){
    for(const id of f.left.concat(f.mob?[]:f.right))w.players[id].q=null
   }
  }
- for(const p of Object.values(w.players)){
-  const k=p.k,m=w.tiles[k].m
-  if(p.h&&depth(k)&&!fights[k]&&m.length){
-   const left=[...team(w,p.id)]
-   fights[k]={left,right:m.slice(0,4).map(x=>x.id),mob:true,due:w.turn+2}
-   for(const id of left)w.players[id].q=null
-  }
+}
+// Packs share a home tile. Exclude the full 7x7 square around each home.
+const wildlife=Object.freeze({radius:3,initial:12,interval:30000,chance:.35,lifetime:25*60000,cap:48})
+function separated(a,b){
+ const [x,y]=coords[a],[u,v]=coords[b]
+ return Math.max(Math.abs(x-u),Math.abs(y-v))>wildlife.radius
+}
+function expire(w,now){
+ w.tiles.forEach((t,k)=>{
+  if(!t.m.length)return
+  if(w.fights?.[k]?.mob)t.last=now
+  else if(now-t.last>=wildlife.lifetime)t.m=[]
+ })
+}
+function populate(w,now,roll=Math.random){
+ const first=w.nextWildlife==null
+ if(!first&&now<w.nextWildlife)return
+ w.nextWildlife=now+wildlife.interval
+ if(!first&&roll()>=wildlife.chance)return
+ const blocked=new Set(Object.values(w.players).map(p=>p.k))
+ const homes=[]
+ let count=0
+ // Preserve active fights while retiring conflicting pre-update packs.
+ for(const k of Object.keys(w.fights||{}).map(Number)){
+  if(w.tiles[k].m.length)homes.push(k)
  }
+ w.tiles.forEach((t,k)=>{
+  if(!t.m.length)return
+  if(!w.fights?.[k]){
+   if(first&&(!depth(k)||gates.includes(k)||homes.some(h=>!separated(k,h)))){
+    t.m=[];return
+   }
+   homes.push(k)
+  }
+  count+=t.m.length
+ })
+ const attempts=first?wildlife.initial-homes.length:1
+ for(let a=0;a<attempts&&count<wildlife.cap;a++){
+  const free=[]
+  w.tiles.forEach((t,k)=>{
+   if(depth(k)&&!gates.includes(k)&&!blocked.has(k)&&!w.fights?.[k]&&!t.m.length&&!t.loot.length&&now>=t.next&&homes.every(h=>separated(k,h)))free.push(k)
+  })
+  if(!free.length)return
+  const k=free[Math.floor(roll()*free.length)],t=w.tiles[k],d=depth(k)
+  const size=Math.min(wildlife.cap-count,1+Math.floor(roll()*d))
+  const hp=[0,9,15,22,32][d]
+  for(let i=0;i<size;i++)t.m.push({id:++w.id,h:hp,max:hp,name:['','Slime','Wolf','Wraith','Ogre'][d],d:2*d+1})
+  count+=size;homes.push(k);t.last=now
+ }
+}
+function enterTile(w,id,k,now){
+ const tile=w.tiles[k]
+ if(!w.fights||w.fights[k]||!depth(k)||!tile.m.length)return
+ const left=[...team(w,id)]
+ w.fights[k]={left,right:tile.m.slice(0,4).map(m=>m.id),mob:true,due:w.turn+2}
+ tile.last=now
+ for(const member of left)w.players[member].q=null
 }
 function allowed(w,p,a,i){
  const f=w.fights?.[p.k],t=team(w,p.id)
@@ -148,6 +197,7 @@ function allowed(w,p,a,i){
 }
 function pulse(w,now=Date.now(),roll=Math.random){
  encounters(w)
+ expire(w,now)
  for(const p of Object.values(w.players)){
   if(p.h&&p.q?.a==='fight'&&allowed(w,p,'fight',p.q.i)){
    const left=[...team(w,p.id)],right=[...team(w,p.q.i)]
@@ -163,6 +213,7 @@ function pulse(w,now=Date.now(),roll=Math.random){
  }
  step(w,now,roll,waiting)
  encounters(w)
+ populate(w,now,roll)
 }
 function step(w,now=Date.now(),roll=Math.random,waiting=new Set()){
  w.turn++
@@ -172,7 +223,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set()){
  t.h=Math.max(0,t.h-Math.max(1,d-stats(t).arm))
  if(!t.h){drop(t.k,t.bag.concat(t.eq.filter(i=>i!=null)),true);t.bag=[];t.eq.fill(null);log(t,'Fallen. Your body lasts five minutes.')}
  }
- for(let t of w.tiles){t.loot=t.loot.filter(l=>l.end>now);if(now-t.last>=1500000&&!ps.some(p=>w.tiles[p.k]===t))t.m=[]}
+ for(const t of w.tiles)t.loot=t.loot.filter(l=>l.end>now)
  const guards=new Set(), events=[]
  function schedule(x,k,q){
   delete x.credit // Retire bonus actions from older saves.
@@ -220,7 +271,10 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set()){
 
  if(a==='move'&&near(k,i)){
  if(runOdds(w,p)!==null)log(p,'Use Run to leave combat.')
- else for(const id of team(w,p.id)){const o=w.players[id];o.prev=k;o.k=i}
+ else {
+  for(const id of team(w,p.id)){const o=w.players[id];o.prev=k;o.k=i}
+  enterTile(w,p.id,i,now)
+ }
  }
  if(a==='run'){
  const chance=runOdds(w,p)
@@ -274,20 +328,7 @@ function step(w,now=Date.now(),roll=Math.random,waiting=new Set()){
  const s=stats(p)
  p.m=Math.min(s.wis,p.m+s.wis/10)
  }
- let total=w.tiles.reduce((n,t)=>n+t.m.length,0)
- for(let k=0;k<w.tiles.length;k++){
- let t=w.tiles[k],here=ps.filter(p=>p.k===k&&p.h&&w.players[p.id]===p)
- if(w.fights?.[k]||!here.length||!depth(k))continue
- let d=depth(k)
-
- if(now>=t.next&&total<48&&t.m.length<Math.min(4,d)&&(!t.m.length||Math.random()<.14)){
- let h=[0,9,15,22,32][d]
- t.m.push({id:++w.id,h,max:h,name:['','Slime','Wolf','Wraith','Ogre'][d],d:d*2+1});total++;t.next=now+20000
- if(w.fights)while(t.m.length<d&&total<48){t.m.push({...t.m[0],id:++w.id});total++}
- }
- t.last=now
- }
 }
-return {party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
+return {wildlife,expire,populate,separated,party,team,enemies,allowed,fighter,pulse,encounters,size,coords,at,offset,label,expand,escapeChance,runOdds,world,spawn,step,gear,stats,items,slots,depth,near,gates}
 })()
 if(typeof module!=='undefined')module.exports=Game

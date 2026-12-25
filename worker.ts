@@ -1,4 +1,4 @@
-import {trackGuests, transferGuest, expandRoom, createRoom, join, leave, act, tick, view} from './room.mjs'
+import {prepareWorld,trackGuests, transferGuest, expandRoom, createRoom, join, leave, act, tick, view} from './room.mjs'
 
 const base='https://mihknimofaneigopbznv.supabase.co'
 const apikey='sb_publishable_BL-z5Fyq05AVd8v81G3y_w_XS6yevVx'
@@ -189,6 +189,7 @@ export class Greenreach {
         ws.serializeAttachment(identity)
         const id=join(r,uid,save)
         r.world.players[id].username=username
+        if(!r.deadline)prepareWorld(r)
         if (!r.deadline) r.deadline=Date.now()+5000
         await this.commit()
         this.broadcast()

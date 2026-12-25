@@ -12,6 +12,7 @@ p.k=20;p.q={a:'bank'};G.step(w,body.end)
 assert.equal(w.players[101].vault.length,3);assert.equal(w.tiles[37].loot.length,0)
 G.step(w,body.end+1500000);assert.equal(w.tiles[37].m.length,0)
 let z=G.world(),r=G.spawn(z,103)
+z.tiles[37].m=[{id:1,name:'Slime',h:9,d:3}]
 for(let a of ['move','hit','hit','loot']){r.q={a,i:a==='move'?37:1};G.step(z)}
 assert.equal(r.bag.length,1)
 console.log('Combat, initiative, mana, extraction, expiry and loot passed')
@@ -105,6 +106,7 @@ console.log('Run caps, scaling, costs, movement and group checks passed')
  assert.equal(new Set(G.coords.map(([x,y])=>G.at(x,y))).size,625)
  assert(!G.near(G.at(24,0),G.at(0,1)))
  assert.equal(G.offset(36,1,0),37)
+ w.tiles[37].m=[{id:++w.id,h:9,d:3}];w.tiles[37].last=Date.now()
  p.q={a:'move',i:37}
  G.pulse(w)
  const m=w.tiles[37].m[0]

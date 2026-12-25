@@ -71,7 +71,17 @@ Start with the unarmored [default skin](STYLEGUIDE.md#player-and-equipment). Eac
 
 Move between adjacent tiles every five seconds. Danger increases toward the center. The outer boundary may be square or circular. Planned NPC services include teleportation and player tracking.
 
-Monsters spawn randomly on tiles and persist on the server between encounters. They stay on their home tile and despawn after 25 minutes without interaction. Enforce mob caps. Exact limits are open.
+### Monster generation and encounters
+
+The server places up to 12 packs when it first populates the world. Every 30 seconds of active play it rolls once for a 35% chance to place one more pack. Pick uniformly from eligible tiles. Skip the attempt if no tile qualifies. Never replay missed rolls in a burst after downtime.
+
+- Each pack occupies a single home tile. Keep at least four tiles between pack locations, counting diagonal steps. Exclude the entire 7 × 7 square centered on each existing pack.
+- Exclude safe zones, extraction gates, players, active encounters, loose loot and tiles still on the one-minute kill cooldown.
+- Tier I spawns one slime. Tiers II, III and IV spawn one to two wolves, one to three wraiths or one to four ogres respectively. Limit the world to 48 individual monsters. The map shows counts for groups.
+- Entering a tile with an existing pack starts a fight for the moving party if the tile is unlocked. Combat rounds last ten seconds. Waiting, joining, reconnecting, spectating and spawning monsters cannot start a fight. Another player must explicitly choose Fight for PvP.
+- Remove packs after 25 minutes without combat. Active battles refresh the timer. Standing nearby or watching does not. Check expiry before movement and on world wake-up.
+
+The engine settings live in `wildlife` in [dist/game.js](dist/game.js).
 
 ### Dungeons
 
@@ -137,9 +147,9 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 
 ## Prototype scope
 
-Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 test map compresses the journey to the center. Five-second turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
+Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 camera follows players across the 25×25 world. Five-second movement turns, one-step movement, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
 
-The earlier private preview may lag behind GitHub. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Dexterity affects order only. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Occupied inner tiles can spawn up to three monsters depending on depth, with a world cap of 48. Occupancy currently refreshes the inactivity timer.
+The earlier private preview may lag behind GitHub. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Dexterity affects order only. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Monster packs follow the generation and encounter rules above.
 
 Camp allows direct deposits, so extraction is optional in the prototype. Playtest whether to restrict deposits to gates before introducing a persistent economy.
 

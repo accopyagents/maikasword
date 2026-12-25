@@ -1,3 +1,4 @@
+import G from './dist/game.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { transferGuest,trackGuests,createRoom, join, act, tick, view, leave } from './room.mjs'
@@ -259,4 +260,71 @@ test('three minute grace is cancelled on reconnect and claim preserves the range
  assert.equal(r.users[B],seat)
  assert.deepEqual(r.pending[B].bag,[2,3])
  assert(!transferGuest(r,A,B,{revision:0},now+120000))
+})
+
+test('random packs respect safe tiles, cooldowns, occupied tiles and diagonal spacing',()=>{
+ for(let seed=1;seed<=60;seed++){
+  let state=seed
+  const roll=()=>((state=state*16807%2147483647)/2147483647)
+  const w=G.world()
+  G.spawn(w,-1).k=37
+  w.tiles[38].loot.push({bag:[1]})
+  w.tiles[39].next=now+60000
+  G.populate(w,now,roll)
+  const homes=w.tiles.flatMap((t,k)=>t.m.length?[k]:[])
+  assert.equal(homes.length,12)
+  assert(w.tiles.reduce((n,t)=>n+t.m.length,0)<=48)
+  for(const k of homes){
+   assert(G.depth(k)&&!G.gates.includes(k)&&![37,38,39].includes(k))
+   assert(w.tiles[k].m.length<=G.depth(k))
+   for(const j of homes)if(k!==j)assert(G.separated(k,j))
+  }
+ }
+ assert(!G.separated(G.at(1,1),G.at(4,4)))
+ assert(G.separated(G.at(1,1),G.at(5,1)))
+})
+test('spawn chance rolls once per interval and never on a waiting player',()=>{
+ const w=G.world(),p=G.spawn(w,-1)
+ p.k=37;w.nextWildlife=now+30000
+ G.pulse(w,now,()=>0)
+ assert.equal(w.id,0)
+ G.pulse(w,now+30000,()=>.35)
+ assert.equal(w.id,0)
+ G.pulse(w,now+35000,()=>0)
+ assert.equal(w.id,0)
+ G.pulse(w,now+60000,()=>0)
+ assert.equal(w.id,1)
+ assert.equal(w.tiles[37].m.length,0)
+ assert.deepEqual(w.fights,{})
+})
+test('no ambush on login, idle, or spectator handoff, only actual entry',()=>{
+ const r=createRoom(),w=r.world,t=w.tiles[37]
+ w.nextWildlife=Infinity
+ t.last=now;t.m=[{id:++w.id,h:9,d:3}]
+ const a=join(r,A,{k:37}),b=join(r,B)
+ tick(r,now)
+ assert(!w.fights[37])
+ assert(send(r,B,'move',37))
+ tick(r,now+5000)
+ assert.deepEqual(w.fights[37].left,[b])
+ assert.equal(w.players[a].h,50)
+ assert(send(r,B,'run'))
+ tick(r,now+10000)
+ tick(r,now+15000,()=>0)
+ assert(!w.fights[37])
+ assert.equal(w.players[b].k,36)
+ tick(r,now+20000)
+ assert(!w.fights[37])
+})
+test('idle packs expire after 25 minutes, active fights refresh the timer',()=>{
+ const w=G.world(),p=G.spawn(w,-1),t=w.tiles[37]
+ w.nextWildlife=Infinity;t.last=now;t.m=[{id:1,h:9,d:3}]
+ G.expire(w,now+1499999);assert.equal(t.m.length,1)
+ p.q={a:'move',i:37}
+ G.pulse(w,now+1500000)
+ assert.equal(t.m.length,0);assert(!w.fights[37])
+ t.m=[{id:2,h:9,d:3}];w.fights[37]={mob:true,left:[-1],right:[2],due:3}
+ G.expire(w,now+2000000);assert.equal(t.m.length,1)
+ delete w.fights[37]
+ G.expire(w,now+3500000);assert.equal(t.m.length,0)
 })
