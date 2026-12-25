@@ -1,6 +1,14 @@
 # MaikaSword
 
-[Master game design and art direction](DESIGN.md)
+[Play the private solo preview](https://maikasword-meadow.leisurelyorbit17.chatgpt.site)
+
+| Start here | Purpose |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Master instructions for contributors and coding agents |
+| [DESIGN.md](DESIGN.md) | Gameplay rules, art direction and open decisions |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Hosting, code map and online multiplayer plan |
+
+## Play and test
 
 Open **dist/index.html** in a modern browser for solo play. The solo save lives in browser storage. Keep one solo tab open at a time.
 

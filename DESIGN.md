@@ -34,7 +34,7 @@ Defer status effects such as stun and poison. Tie resolution, escape odds and mi
 
 ## World
 
-Move between adjacent tiles every few seconds. Danger increases toward the center. The outer boundary may be square or circular. NPC services include teleportation and player tracking.
+Move between adjacent tiles every few seconds. Danger increases toward the center. The outer boundary may be square or circular. Planned NPC services include teleportation and player tracking.
 
 Monsters spawn randomly on tiles and persist on the server between encounters. They stay on their home tile and despawn after 25 minutes without interaction. Enforce mob caps. Exact limits are open.
 
@@ -53,10 +53,14 @@ Private reference **image.webp** (554 × 554, river and cottage, visible signatu
 - Test extraction through public portals that take three interruptible ticks. Keep extracted gear at full power. Try gear-based spawn regions and protected outskirts to prevent veteran spawn camping. Consider bounties for hunting weaker players.
 - Test common through mythic rarities. Item destruction on death and durability remain undecided.
 - Prototype reusable 32×32 terrain and character sprites, 64×64 bosses and 24×24 icons. Generate art drafts during development, clean up the pixels and palette by hand, then assemble the world procedurally.
-- Try TypeScript, React, PixiJS, WebSockets and Cloudflare Durable Objects with SQLite. Measure busy-tile performance and free-tier usage before committing to hosting.
+- The proposed online stack and its validation plan live in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Prototype scope
 
 Start at the west edge. Clear enemies, equip drops and reach a gold gate to bank loot. Re-enter with vault gear. The 9×9 test map compresses the journey to the center. Five-second turns, one-step movement, automatic repeat attacks within a turn, guaranteed escape if still alive, attacker ties by join order, an instant gate on a cleared tile and a damage floor of one are temporary tuning choices. The outer ring is safe from PvP.
 
-The static preview runs locally in the browser. The Node server supports a shared world over HTTP polling for local tests. Neither mode is a production service. See README.md for setup and limitations.
+The private Cloudflare preview runs solo in the browser. The current build uses two hand slots, five armor slots and five stackable accessory slots. Players choose one command per tick. Only attacks repeat with Dexterity. Movement, looting and waiting currently cost no mana. Ordinary drops expire after five minutes. Occupied inner tiles can spawn up to three monsters depending on depth, with a world cap of 48. Occupancy currently refreshes the inactivity timer.
+
+Camp allows direct deposits, so extraction is optional in the prototype. Playtest whether to restrict deposits to gates before introducing a persistent economy.
+
+ The Node server supports a shared world over HTTP polling for local tests. Neither mode is a production service. See README.md for setup and limitations.
