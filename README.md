@@ -4,7 +4,7 @@
 
 [Visual style guide](STYLEGUIDE.md) · [Illustrated sheet](art/maisword-style-guide.png) · [Master design](DESIGN.md)
 
-[Play Greenreach](https://maikasword.aaronchencopy2.workers.dev) with a generated guest login, an existing email account or solo play. Google appears when enabled in Supabase. Solo saves stay in the current browser. Online characters start fresh. Leaving a fight resolves one last turn.
+[Play Greenreach](https://maisword.aaronchencopy2.workers.dev) with a generated guest login, an existing email account or solo play. Google appears when enabled in Supabase. Solo saves stay in the current browser. Online characters start fresh. Leaving a fight resolves one last turn.
 
 ## Deployment
 
